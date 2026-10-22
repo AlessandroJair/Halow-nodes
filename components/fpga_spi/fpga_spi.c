@@ -20,8 +20,14 @@ spi_device_interface_config_t devcfg = {
 
 static spi_device_handle_t spi_device;
 static spi_transaction_t t;
-static uint8_t *tx_buffer;
-static uint8_t *rx_buffer;
+static uint8_t *tx_buffer = NULL;
+static uint8_t *rx_buffer = NULL;
+static uint16_t last_event_id = 0;
+static bool event_id_changed = false;
+
+static uint16_t extract_id(const uint8_t *data){
+    return ((uint16_t) data[0] << 5) | ((uint16_t) data[1] >> 3);
+}
 
 esp_err_t fpga_spi_init() {
     esp_err_t ret;
@@ -40,11 +46,16 @@ esp_err_t fpga_spi_init() {
 
     if(rx_buffer == NULL || tx_buffer == NULL) {
         ESP_LOGE(TAG, "Failed to allocate memory for RX buffer");
-        free(rx_buffer);
-        free(tx_buffer);
+        heap_caps_free(rx_buffer);
+        heap_caps_free(tx_buffer);
 
         rx_buffer = NULL;
         tx_buffer = NULL;
+
+        spi_bus_remove_device(spi_device);
+        spi_device = NULL;
+        
+        spi_bus_free(SPI2_HOST);
         return ESP_FAIL;
     }
 
@@ -67,6 +78,15 @@ esp_err_t fpga_spi_read_event(uint8_t *data){
         ESP_LOGE(TAG, "SPI transmit failed");
         return ret;
     }
+
+    uint16_t current_event_id = extract_id(rx_buffer); 
+
+    if (current_event_id != last_event_id) {
+        event_id_changed = true;
+        return ESP_OK;
+    }
+
+    last_event_id = current_event_id;
 
     memcpy(data, rx_buffer, FPGA_SPI_EVENT_SIZE);
     return ESP_OK;

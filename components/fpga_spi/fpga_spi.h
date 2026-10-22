@@ -1,9 +1,10 @@
 #ifndef FPGA_SPI_H
 #define FPGA_SPI_H
 
+#include <string.h>
+#include <stdio.h>
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
-#include <stdio.h>
 #include "esp_log.h"
 #include "esp_heap_caps.h"
 
@@ -17,6 +18,8 @@
 #define BUFFER_SIZE 512
 #define FPGA_SPI_EVENT_SIZE 19
 
+
+static uint16_t extract_id(const uint8_t *data);
 esp_err_t fpga_spi_init();
 esp_err_t fpga_spi_read_event(uint8_t *data);
 

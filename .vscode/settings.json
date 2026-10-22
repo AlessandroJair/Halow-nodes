@@ -27,5 +27,6 @@
   "idf.currentSetup": "C:/Espressif/frameworks/esp-idf-v5.1.1/",
   "idf.customExtraVars": {
     "IDF_TARGET": "esp32s3"
-  }
+  },
+  "idf.flashType": "JTAG"
 }
