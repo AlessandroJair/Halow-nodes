@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "main.c"
+    SRCS "mode1.c" "main.c"
     INCLUDE_DIRS "."
-    PRIV_REQUIRES fpga_spi
+    PRIV_REQUIRES driver fpga_spi halow
 )

@@ -7,6 +7,7 @@
 #include "driver/gpio.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
+#include "protocol.h"
 
 
 #define PIN_NUM_MISO 19

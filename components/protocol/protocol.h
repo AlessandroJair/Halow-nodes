@@ -13,6 +13,7 @@
 #define SSID "Halow"
 #define PASSPHRASE "Halow123"
 
+static bool event_id_changed = false;
 static const uint8_t OWN_MAC_ADDRESS[MAC_ADDRESS_LENGTH] = {
     0x00, 0x1A, 0x11, 0xFF, 0xEE, 0xDD
 };

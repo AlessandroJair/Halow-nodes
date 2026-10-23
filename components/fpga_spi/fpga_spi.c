@@ -23,7 +23,6 @@ static spi_transaction_t t;
 static uint8_t *tx_buffer = NULL;
 static uint8_t *rx_buffer = NULL;
 static uint16_t last_event_id = 0;
-static bool event_id_changed = false;
 
 static uint16_t extract_id(const uint8_t *data){
     return ((uint16_t) data[0] << 5) | ((uint16_t) data[1] >> 3);

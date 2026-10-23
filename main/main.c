@@ -1,12 +1,11 @@
 #include <stdio.h>
 #include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
+#include "mode1.h"
 
+#define MODE_SELECTED 1
+d
 void app_main(void)
 {
-    printf("configuration_nodes iniciado correctamente\n");
-
-    while (1) {
-        vTaskDelay(pdMS_TO_TICKS(1000));
-    }
+#if MODE_SELECTED == 1
+    mode_1_function();
 }

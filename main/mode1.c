@@ -1,0 +1,16 @@
+#include "mode1.h"
+uint8_t data;
+esp_err_t err;
+static const char *TAG = "MODEL_1";
+void mode_1_function(){
+    fpga_spi_init();
+    halow_transport_init();
+    connect_halow_device();
+    while(1){
+        err = fpga_spi_read_event(&data);
+        if (event_id_changed == true){
+            halow_transport_send(&data, length(data));
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
