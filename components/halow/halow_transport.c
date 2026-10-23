@@ -3,6 +3,24 @@
 static const char *TAG = "HaLOW Transport";
 static enum mmwlan_status status;
 
+
+static esp_err_t package_data(uint8_t *data, size_t length, uint8_t *packaged_data, size_t packaged_length) {
+    if (data == NULL || packaged_data == NULL) {
+        ESP_LOGE(TAG, "Invalid data or packaged_data pointer");
+        return ESP_ERR_INVALID_ARG;
+    }
+    if(length > PAYLOAD_LENGTH || packaged_length < PACKET_LENGTH) {
+        ESP_LOGE(TAG, "Invalid length or packaged_length");
+        return ESP_ERR_INVALID_SIZE;
+    }
+    memcpy(&packaged_data[0], DESTINATION_MAC_ADDRESS, MAC_ADDRESS_LENGTH);
+    memcpy(&packaged_data[6], DESTINATION_MAC_ADDRESS, MAC_ADDRESS_LENGTH);
+    memcpy(&packaged_data[12], ETHERTYPE, sizeof(ETHERTYPE));
+
+    memcpy(&packaged_data[PACKET_HEADER_SIZE+1], data, length);
+    return ESP_OK;
+}
+
 esp_err_t halow_transport_init() {
     
     struct mmwlan_version version;
@@ -74,12 +92,19 @@ esp_err_t connect_halow_device() {
 
     status = mmwlan_sta_enable(&sta_args, status_handler);
 
+    if (status != MMWLAN_SUCCESS) {
+        ESP_LOGE(TAG, "Failed to enable STA mode");
+        MMOSAL_ASSERT(false);
+        return ESP_FAIL;
+    }
 
     return ESP_OK;
 }
 
-esp_err_t halow_transport_send(uint8_t *data[], size_t length) {
-    status = mmwlan_send_data(data, length);
+esp_err_t halow_transport_send(uint8_t *data, size_t length) {
+    uint8_t packaged_data[PACKET_LENGTH];
+    package_data(data, length, packaged_data, PACKET_LENGTH);
+    status = mmwlan_tx(packaged_data, PACKET_LENGTH);
     if (status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to send data");
         MMOSAL_ASSERT(false);
