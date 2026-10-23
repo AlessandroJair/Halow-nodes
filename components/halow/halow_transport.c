@@ -52,5 +52,15 @@ esp_err_t halow_transport_init() {
 }
 
 esp_err_t connect_halow_device() {
+    struct mmosal_semb *link_up_semaphore;
+
+    link_up_semaphore = mmosal_semb_create("link_up_semaphore");
+    if (link_up_semaphore == NULL) {
+        ESP_LOGE(TAG, "Failed to create semaphore");
+        MMOSAL_ASSERT(false);
+        return ESP_FAIL;
+    }
+    
+
     return ESP_OK;
 }

@@ -4,11 +4,11 @@ static const char *TAG = "Scan";
 
 esp_err_t scan_rx_callback(const struct mmwlan_scan_result *result, void *arg) {
     (void)arg; // Unused parameter
-    char mac_str[MAC_ADDRESS_LENGTH];
-    snprintf(mac_str, MAC_ADDRESS_LENGTH, "%02X:%02X:%02X:%02X:%02X:%02X",
-             result->mac[0], result->mac[1], result->mac[2],
-             result->mac[3], result->mac[4], result->mac[5]);
-    ESP_LOGI(TAG, "Found device with MAC: %s", mac_str);
+    char bssid_str[MAC_ADDRESS_LENGTH];
+    snprintf(bssid_str, MAC_ADDRESS_LENGTH, "%02X:%02X:%02X:%02X:%02X:%02X",
+             result->bssid[0], result->bssid[1], result->bssid[2],
+             result->bssid[3], result->bssid[4], result->bssid[5]);
+    ESP_LOGI(TAG, "Found device with BSSID: %s", bssid_str);
     return ESP_OK;
 }
 
