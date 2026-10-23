@@ -6,7 +6,8 @@
 #define MAC_ADDRESS_LENGTH 18
 #define payload_length 19
 
-#define MAC_ADDRESS "00:1A:7D:DA:71:13" //Replace with the actual MAC address of the device
+#define SSID "Halow"
+#define PASSPHRASE "Halow123"
 #define COUNTRY_CODE "AU"
 
 typedef struct {

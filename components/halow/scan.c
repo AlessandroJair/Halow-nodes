@@ -18,3 +18,14 @@ esp_err_t scan_full_scan_callback(enum mmwlan_scan_state state, void *arg) {
     ESP_LOGI(TAG, "Full scan completed");
     return ESP_OK;
 }
+
+esp_err_t status_handler(enum mmwlan_sta_state sta_state) {
+    const char *sta_state_desc[] = {
+        "DISABLED",
+        "CONNECTING",
+        "CONNECTED",
+    };
+
+    ESP_LOGI(TAG, "STA state changed to: %s", sta_state_desc[sta_state]);
+    return ESP_OK;
+}
