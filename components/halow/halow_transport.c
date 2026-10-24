@@ -119,18 +119,19 @@ esp_err_t connect_halow_device() {
         return ESP_FAIL;
     }
 
-    status = mmwlan_get_mac_addr(MAC_ADDRESS.DESTINATION_MAC_ADDRESS);
+    status = mmwlan_get_mac_addr(MAC_ADDRESS.OWN_MAC_ADDRESS);
     if (status != MMWLAN_SUCCESS){
-        printf("Failed to get MAC address\n");
-        MMOSAL_ASSERT(false);
+        ESP_LOGE(TAG, "Failed to obtain MAC");
         return ESP_FAIL;
     }
+
     return ESP_OK;
 }
 
 esp_err_t halow_transport_send(uint8_t *data, size_t length) {
     esp_err_t err;
     uint8_t packaged_data[PACKET_LENGTH];
+    memset(packaged_data, 0, PACKET_LENGTH);
     err = package_data(data, length, packaged_data, PACKET_LENGTH);
     if(err!=ESP_OK){
         ESP_LOGE(TAG, "Failed packaging");

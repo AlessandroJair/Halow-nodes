@@ -1,5 +1,5 @@
 #include "mode1.h"
-uint8_t data_pack;
+uint8_t data_pack[FPGA_SPI_EVENT_SIZE];
 esp_err_t err;
 static const char *TAG = "MODEL_1";
 void mode_1_function(){
