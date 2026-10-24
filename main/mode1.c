@@ -1,5 +1,5 @@
 #include "mode1.h"
-uint8_t data;
+uint8_t data_pack;
 esp_err_t err;
 static const char *TAG = "MODEL_1";
 void mode_1_function(){
@@ -7,9 +7,9 @@ void mode_1_function(){
     halow_transport_init();
     connect_halow_device();
     while(1){
-        err = fpga_spi_read_event(&data);
+        err = fpga_spi_read_event(&data_pack);
         if (event_id_changed == true){
-            halow_transport_send(&data, length(data));
+            halow_transport_send(&data_pack, sizeof(data_pack));
         }
         vTaskDelay(pdMS_TO_TICKS(1000));
     }

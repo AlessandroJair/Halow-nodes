@@ -2,7 +2,6 @@
 #define FPGA_SPI_H
 
 #include <string.h>
-#include <stdio.h>
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
@@ -20,7 +19,6 @@
 #define FPGA_SPI_EVENT_SIZE 19
 
 
-static uint16_t extract_id(const uint8_t *data);
 esp_err_t fpga_spi_init();
 esp_err_t fpga_spi_read_event(uint8_t *data);
 

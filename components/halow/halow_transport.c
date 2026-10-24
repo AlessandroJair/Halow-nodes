@@ -3,6 +3,10 @@
 static const char *TAG = "HaLOW Transport";
 static enum mmwlan_status status;
 
+struct mac_address MAC_ADDRESS = {
+    .OWN_MAC_ADDRESS = {0},
+    .DESTINATION_MAC_ADDRESS = {0}
+};
 
 static esp_err_t package_data(uint8_t *data, size_t length, uint8_t *packaged_data, size_t packaged_length) {
     if (data == NULL || packaged_data == NULL) {
@@ -13,11 +17,15 @@ static esp_err_t package_data(uint8_t *data, size_t length, uint8_t *packaged_da
         ESP_LOGE(TAG, "Invalid length or packaged_length");
         return ESP_ERR_INVALID_SIZE;
     }
-    memcpy(&packaged_data[0], DESTINATION_MAC_ADDRESS, MAC_ADDRESS_LENGTH);
-    memcpy(&packaged_data[6], DESTINATION_MAC_ADDRESS, MAC_ADDRESS_LENGTH);
-    memcpy(&packaged_data[12], ETHERTYPE, sizeof(ETHERTYPE));
+    if(packaged_length - PACKET_HEADER_SIZE < length){
+        ESP_LOGE(TAG, "Invalid length of data");
+        return ESP_ERR_INVALID_SIZE;
+    }
+    memcpy(&packaged_data[0], MAC_ADDRESS.DESTINATION_MAC_ADDRESS, MAC_ADDRESS_LENGTH_BYTES);
+    memcpy(&packaged_data[MAC_ADDRESS_LENGTH_BYTES], MAC_ADDRESS.OWN_MAC_ADDRESS, MAC_ADDRESS_LENGTH_BYTES);
+    memcpy(&packaged_data[MAC_ADDRESS_LENGTH_BYTES*2], ETHERTYPE, sizeof(ETHERTYPE));
 
-    memcpy(&packaged_data[PACKET_HEADER_SIZE+1], data, length);
+    memcpy(&packaged_data[PACKET_HEADER_SIZE], data, length);
     return ESP_OK;
 }
 
@@ -54,6 +62,19 @@ esp_err_t halow_transport_init() {
         MMOSAL_ASSERT(false);
         return ESP_FAIL;
     }
+
+    status = mmwlan_get_mac_addr(MAC_ADDRESS.OWN_MAC_ADDRESS);
+
+    if(status != MMWLAN_SUCCESS) {
+        ESP_LOGE(TAG, "Failed to get MAC address");
+        MMOSAL_ASSERT(false);
+        return ESP_FAIL;
+    }
+
+    ESP_LOGI(TAG, "Own MAC address %02X:%02X:%02X:%02X:%02X:%02X",
+             MAC_ADDRESS.OWN_MAC_ADDRESS[0], MAC_ADDRESS.OWN_MAC_ADDRESS[1],
+             MAC_ADDRESS.OWN_MAC_ADDRESS[2], MAC_ADDRESS.OWN_MAC_ADDRESS[3],
+             MAC_ADDRESS.OWN_MAC_ADDRESS[4], MAC_ADDRESS.OWN_MAC_ADDRESS[5]);
 
     struct mmwlan_scan_req scan_req = MMWLAN_SCAN_REQ_INIT;
     scan_req.scan_rx_cb = scan_rx_callback;
@@ -98,12 +119,23 @@ esp_err_t connect_halow_device() {
         return ESP_FAIL;
     }
 
+    status = mmwlan_get_mac_addr(MAC_ADDRESS.DESTINATION_MAC_ADDRESS);
+    if (status != MMWLAN_SUCCESS){
+        printf("Failed to get MAC address\n");
+        MMOSAL_ASSERT(false);
+        return ESP_FAIL;
+    }
     return ESP_OK;
 }
 
 esp_err_t halow_transport_send(uint8_t *data, size_t length) {
+    esp_err_t err;
     uint8_t packaged_data[PACKET_LENGTH];
-    package_data(data, length, packaged_data, PACKET_LENGTH);
+    err = package_data(data, length, packaged_data, PACKET_LENGTH);
+    if(err!=ESP_OK){
+        ESP_LOGE(TAG, "Failed packaging");
+        return ESP_FAIL;
+    }
     status = mmwlan_tx(packaged_data, PACKET_LENGTH);
     if (status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to send data");

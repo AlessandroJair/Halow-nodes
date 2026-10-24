@@ -4,7 +4,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "fpga_spi.h"
+#include "halow_transport.h"
 
-uint8_t data;
 void mode_1_function();
 #endif // MODE1_H

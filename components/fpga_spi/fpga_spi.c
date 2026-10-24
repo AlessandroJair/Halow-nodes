@@ -1,7 +1,7 @@
 #include "fpga_spi.h"
 
 static const char *TAG = "FPGA_SPI";
-
+bool event_id_changed = true;
 spi_bus_config_t buscfg = {
     .miso_io_num = PIN_NUM_MISO,
     .mosi_io_num = PIN_NUM_MOSI,
@@ -80,10 +80,12 @@ esp_err_t fpga_spi_read_event(uint8_t *data){
 
     uint16_t current_event_id = extract_id(rx_buffer); 
 
-    if (current_event_id != last_event_id) {
-        event_id_changed = true;
+    if (current_event_id == last_event_id) {
+        event_id_changed = false;
         return ESP_OK;
     }
+
+    event_id_changed = true;
 
     last_event_id = current_event_id;
 
