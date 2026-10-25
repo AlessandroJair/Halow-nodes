@@ -5,4 +5,6 @@
 #include "esp_err.h"
 
 void link_state_change_hanndler(enum mmwlan_link_state link_state, void *arg);
+void status_handler(enum mmwlan_sta_state sta_state);
+
 #endif

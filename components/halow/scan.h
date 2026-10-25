@@ -8,6 +8,5 @@
 
 void scan_rx_callback(const struct mmwlan_scan_result *result, void *arg);
 void scan_full_scan_callback(enum mmwlan_scan_state state, void *arg);
-void status_handler(enum mmwlan_sta_state sta_state);
 
 #endif // SCAN_H

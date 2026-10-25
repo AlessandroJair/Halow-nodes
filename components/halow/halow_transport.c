@@ -43,20 +43,19 @@ esp_err_t halow_transport_init() {
 
     if(status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to set country code %s", channel_list->country_code);
-        MMOSAL_ASSERT(false);
         return ESP_FAIL;
     }
 
     link_up_semaphore = mmosal_semb_create("link_up_semaphore");
     if (link_up_semaphore == NULL) {
         ESP_LOGE(TAG, "Failed to create semaphore");
-        MMOSAL_ASSERT(false);
         return ESP_FAIL;
     }
 
     status = mmwlan_register_link_state_cb(link_state_change_hanndler, link_up_semaphore);
     if(status!=MMWLAN_SUCCESS){
         ESP_LOGE(TAG, "Failed to register link callback state");
+        return ESP_FAIL;
     }
 
     struct mmwlan_boot_args bootargs = MMWLAN_BOOT_ARGS_INIT;
@@ -64,7 +63,6 @@ esp_err_t halow_transport_init() {
 
     if(status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to boot the transceiver");
-        MMOSAL_ASSERT(false);
         return ESP_FAIL;
     }
 
@@ -72,7 +70,6 @@ esp_err_t halow_transport_init() {
 
     if(status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to get version");
-        MMOSAL_ASSERT(false);
         return ESP_FAIL;
     }
 
@@ -80,7 +77,6 @@ esp_err_t halow_transport_init() {
 
     if(status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to get MAC address");
-        MMOSAL_ASSERT(false);
         return ESP_FAIL;
     }
 
@@ -95,20 +91,19 @@ esp_err_t halow_transport_init() {
     status = mmwlan_scan_request(&scan_req);
     if(status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to initiate scan");
-        MMOSAL_ASSERT(false);
         return ESP_FAIL;
-    }else{
-        ESP_LOGI(TAG, "Scan initiated successfully");
-        MMOSAL_ASSERT(true);
     }
+    
+    ESP_LOGI(TAG, "Scan initiated successfully");
+    
     return ESP_OK;
 }
 
 esp_err_t connect_halow_device() {
     struct mmwlan_sta_args sta_args = MMWLAN_STA_ARGS_INIT;
 
-    sta_args.ssid_len = sizeof(SSID) - 1;
-    memcpy(sta_args.ssid, SSID, sta_args.ssid_len);
+    sta_args.ssid_len = sizeof(HALOW_SSID) - 1;
+    memcpy(sta_args.ssid, HALOW_SSID, sta_args.ssid_len);
 
     sta_args.passphrase_len = strlen(PASSPHRASE);
     memcpy(sta_args.passphrase, PASSPHRASE, sta_args.passphrase_len);
@@ -119,7 +114,6 @@ esp_err_t connect_halow_device() {
 
     if (status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to enable STA mode");
-        MMOSAL_ASSERT(false);
         return ESP_FAIL;
     }
 
@@ -144,7 +138,6 @@ esp_err_t halow_transport_send(uint8_t *data, size_t length) {
     status = mmwlan_tx(packaged_data, PACKET_LENGTH);
     if (status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to send data");
-        MMOSAL_ASSERT(false);
         return ESP_FAIL;
     }
     return ESP_OK;

@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include "sdkconfig.h"
+
 
 #define MAC_ADDRESS_LENGTH_BYTES 6
 #define MAC_ADDRESS_LENGTH 18
@@ -10,12 +12,15 @@
 #define PACKET_HEADER_SIZE 14
 #define PACKET_LENGTH (PACKET_HEADER_SIZE + PAYLOAD_LENGTH)
 
-#define COUNTRY_CODE "AU"
+#define COUNTRY_CODE CONFIG_COUNTRY_CODE
+#ifndef COUNTRY_CODE
+#error COUNTRY_CODE must be defined to the appropriate 2 character country code. \
+       See mmwlan_regdb.def for valid options.
+#endif
 
-#define SSID "Halow"
-#define SSID_LENGTH sizeof(SSID)
-#define PASSPHRASE "Halow123"
-
+#define HALOW_SSID CONFIG_HALOW_SSID
+#define HALOW_SSID_LENGTH sizeof(HALOW_SSID)-1
+#define PASSPHRASE CONFIG_HALOW_PASSWORD
 extern bool event_id_changed;
 
 struct mac_address
@@ -25,6 +30,8 @@ struct mac_address
 };
 
 extern struct mac_address MAC_ADDRESS;
+
+extern bool connection_lost;
 
 static const uint8_t ETHERTYPE[2] = {
     0x88, 0xB5

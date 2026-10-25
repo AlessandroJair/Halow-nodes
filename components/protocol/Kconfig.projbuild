@@ -1,0 +1,22 @@
+menu "TAMBO Configuration"
+
+    config COUNTRY_CODE
+        string "Wi-Fi HaLow country code"
+        default "AU"
+        help
+            Regulatory country code used by the Wi-Fi HaLow SDK.
+            Must be supported by the SDK regulatory database.
+
+    config HALOW_SSID
+        string "Wi-Fi HaLow SSID"
+        default "Halow"
+        help
+            SSID of the Wi-Fi HaLow gateway.
+    
+    config HALOW_PASSWORD
+        string "Wi-Fi HaLow password"
+        default "Halow123"
+        help
+            Password used to connect to the Wi-Fi HaLow gateway.
+
+endmenu
