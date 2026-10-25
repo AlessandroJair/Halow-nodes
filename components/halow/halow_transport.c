@@ -33,6 +33,7 @@ esp_err_t halow_transport_init() {
     
     struct mmwlan_version version;
     const struct mmwlan_s1g_channel_list* channel_list;
+    struct mmosal_semb *link_up_semaphore;
 
     mmhal_init();
     mmwlan_init();
@@ -44,6 +45,18 @@ esp_err_t halow_transport_init() {
         ESP_LOGE(TAG, "Failed to set country code %s", channel_list->country_code);
         MMOSAL_ASSERT(false);
         return ESP_FAIL;
+    }
+
+    link_up_semaphore = mmosal_semb_create("link_up_semaphore");
+    if (link_up_semaphore == NULL) {
+        ESP_LOGE(TAG, "Failed to create semaphore");
+        MMOSAL_ASSERT(false);
+        return ESP_FAIL;
+    }
+
+    status = mmwlan_register_link_state_cb(link_state_change_hanndler, link_up_semaphore);
+    if(status!=MMWLAN_SUCCESS){
+        ESP_LOGE(TAG, "Failed to register link callback state");
     }
 
     struct mmwlan_boot_args bootargs = MMWLAN_BOOT_ARGS_INIT;
@@ -94,16 +107,7 @@ esp_err_t halow_transport_init() {
 esp_err_t connect_halow_device() {
     struct mmwlan_sta_args sta_args = MMWLAN_STA_ARGS_INIT;
 
-    struct mmosal_semb *link_up_semaphore;
-
-    link_up_semaphore = mmosal_semb_create("link_up_semaphore");
-    if (link_up_semaphore == NULL) {
-        ESP_LOGE(TAG, "Failed to create semaphore");
-        MMOSAL_ASSERT(false);
-        return ESP_FAIL;
-    }
-
-    sta_args.ssid_len = strlen(SSID);
+    sta_args.ssid_len = sizeof(SSID) - 1;
     memcpy(sta_args.ssid, SSID, sta_args.ssid_len);
 
     sta_args.passphrase_len = strlen(PASSPHRASE);
