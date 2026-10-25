@@ -13,6 +13,7 @@
 #define COUNTRY_CODE "AU"
 
 #define SSID "Halow"
+#define SSID_LENGTH sizeof(SSID)
 #define PASSPHRASE "Halow123"
 
 extern bool event_id_changed;

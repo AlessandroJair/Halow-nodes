@@ -4,11 +4,11 @@ static const char *TAG = "Scan";
 
 void scan_rx_callback(const struct mmwlan_scan_result *result, void *arg) {
     (void)arg; // Unused parameter
-    char bssid_str[MAC_ADDRESS_LENGTH];
-    snprintf(bssid_str, MAC_ADDRESS_LENGTH, "%02X:%02X:%02X:%02X:%02X:%02X",
-             result->bssid[0], result->bssid[1], result->bssid[2],
-             result->bssid[3], result->bssid[4], result->bssid[5]);
-    ESP_LOGI(TAG, "Found device with BSSID: %s", bssid_str);
+    if(memcmp(result->ssid,SSID,SSID_LENGTH)==0){
+        memcpy(MAC_ADDRESS.DESTINATION_MAC_ADDRESS,result->bssid,MAC_ADDRESS_LENGTH_BYTES);
+        ESP_LOGI(TAG,"Gateway encontrado: %s", SSID);
+        ESP_LOGI(TAG,"MAC: %02X:%02X:%02X:%02X:%02X:%02X",MAC_ADDRESS.DESTINATION_MAC_ADDRESS[0], MAC_ADDRESS.DESTINATION_MAC_ADDRESS[1],MAC_ADDRESS.DESTINATION_MAC_ADDRESS[2], MAC_ADDRESS.DESTINATION_MAC_ADDRESS[3],MAC_ADDRESS.DESTINATION_MAC_ADDRESS[4], MAC_ADDRESS.DESTINATION_MAC_ADDRESS[5]);
+    }
     return ESP_OK;
 }
 
