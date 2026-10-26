@@ -160,7 +160,6 @@ esp_err_t connect_halow_device() {
             break;
         }
     }
-    
 
     if (status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to enable STA mode");
@@ -172,7 +171,6 @@ esp_err_t connect_halow_device() {
         return ESP_ERR_TIMEOUT;
     }
 
-    
     if(gateway_connected==false || ok_gateway == false){
         ESP_LOGE(TAG, "Time limit exceeded");
         return ESP_ERR_TIMEOUT;
@@ -187,6 +185,7 @@ esp_err_t halow_transport_send(uint8_t *data, size_t length) {
     enum mmwlan_status status;
 
     if(!halow_transport_is_link_up()){
+        ESP_LOGW(TAG, "TX cancelado: enlace HaLow caído");
         return ESP_ERR_INVALID_STATE;
     }
     
