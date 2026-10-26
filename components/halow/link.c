@@ -3,6 +3,7 @@
 static const char *TAG = "Link";
 
 bool link_is_up = false;
+bool gateway_found = false;
 
 void link_state_change_hanndler(enum mmwlan_link_state link_state, void *arg){
 
@@ -28,10 +29,11 @@ void status_handler(enum mmwlan_sta_state sta_state) {
 
     ESP_LOGI(TAG, "STA state changed to: %s", sta_state_desc[sta_state]);
     if(sta_state==0){
-        link_is_up = false;
+        gateway_found = false;
     }else if (sta_state==2)
     {
-        link_is_up = true;
+        gateway_found = true;
+        mmosal_semb_give(gateway_connected_semaphore);
     }
     
 }

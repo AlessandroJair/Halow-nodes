@@ -4,9 +4,7 @@ static const char *TAG = "HaLOW Transport";
 
 struct mmosal_semb *link_up_semaphore;
 struct mmosal_semb *scan_done_semaphore;
-
-static volatile bool s_link_up = false;
-static volatile bool s_scan_done = false;
+struct mmosal_semb *gateway_connected_semaphore;
 
 struct mac_address MAC_ADDRESS = {
     .OWN_MAC_ADDRESS = {0},
@@ -64,9 +62,17 @@ esp_err_t halow_transport_init() {
     }
 
     status = mmwlan_register_link_state_cb(link_state_change_hanndler, link_up_semaphore);
+
     if(status!=MMWLAN_SUCCESS){
         ESP_LOGE(TAG, "Failed to register link callback state");
         return ESP_FAIL;
+    }
+
+    mmosal_semb_wait(link_up_semaphore, MAX_TIME_LINK);
+
+    if(link_is_up==true){
+        ESP_LOGE(TAG, "Time limit exceeded");
+        return ESP_ERR_TIMEOUT;
     }
     
     struct mmwlan_boot_args bootargs = MMWLAN_BOOT_ARGS_INIT;
@@ -106,7 +112,7 @@ esp_err_t halow_transport_init() {
     }
     ESP_LOGI(TAG, "Waiting for scan to finish...");
 
-    mmosal_semb_wait(scan_done_semaphore, MMOSAL_WAIT_FOREVER);
+    mmosal_semb_wait(scan_done_semaphore, UINT32_MAX);
 
     ESP_LOGI(TAG, "Scan initiated successfully");
     
@@ -115,9 +121,14 @@ esp_err_t halow_transport_init() {
 
 esp_err_t connect_halow_device() {
     static enum mmwlan_status status;
-    struct mmwlan_sta_args sta_args = MMWLAN_STA_ARGS_INIT;
 
-    sta_args.ssid_len = sizeof(HALOW_SSID) - 1;
+    gateway_connected_semaphore = mmosal_semb_create("gateway_connected_semaphore");
+    if (gateway_connected_semaphore == NULL) {
+        ESP_LOGE(TAG, "Failed to create connect gateaway semaphore");
+        return ESP_FAIL;
+    }
+    struct mmwlan_sta_args sta_args = MMWLAN_STA_ARGS_INIT;
+    sta_args.ssid_len = HALOW_SSID_LENGTH;
     memcpy(sta_args.ssid, HALOW_SSID, sta_args.ssid_len);
 
     sta_args.passphrase_len = strlen(PASSPHRASE);
@@ -132,11 +143,8 @@ esp_err_t connect_halow_device() {
         return ESP_FAIL;
     }
 
-    status = mmwlan_get_mac_addr(MAC_ADDRESS.OWN_MAC_ADDRESS);
-    if (status != MMWLAN_SUCCESS){
-        ESP_LOGE(TAG, "Failed to obtain MAC");
-        return ESP_FAIL;
-    }
+    ESP_LOGI(TAG, "Waiting to connect %s", HALOW_SSID);
+    mmosal_semb_wait(link_up_semaphore, MAX_TIME_LINK);
 
     return ESP_OK;
 }

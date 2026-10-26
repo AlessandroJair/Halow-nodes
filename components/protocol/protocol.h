@@ -21,6 +21,9 @@
 #define HALOW_SSID CONFIG_HALOW_SSID
 #define HALOW_SSID_LENGTH sizeof(HALOW_SSID)-1
 #define PASSPHRASE CONFIG_HALOW_PASSWORD
+
+#define MAX_TIME_LINK 30000
+
 extern bool event_id_changed;
 
 struct mac_address
