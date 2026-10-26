@@ -2,21 +2,18 @@
 
 static const char *TAG = "Link";
 
-bool link_is_up = false;
-bool gateway_found = false;
+volatile bool link_is_up = false;
+volatile bool gateway_connected = false;
 
 void link_state_change_hanndler(enum mmwlan_link_state link_state, void *arg){
 
-    if(link_state==MMWLAN_LINK_DOWN) link_is_up = false;
-
-    if (link_state==MMWLAN_LINK_UP){
+    if(link_state==MMWLAN_LINK_DOWN) {
+        link_is_up = false;
+        gateway_connected = false;
+    }else if (link_state==MMWLAN_LINK_UP){
         struct mmosal_semb *link_up_semaphore = (struct mmosal_semb *)arg;
-        bool ok = mmosal_semb_give(link_up_semaphore);
+        mmosal_semb_give(link_up_semaphore);
         link_is_up = true;
-        if(ok!=true){
-            ESP_LOGI(TAG, "Failed to give link_up_semaphore");
-            link_is_up = false;
-        }
     }
 }
 
@@ -29,11 +26,31 @@ void status_handler(enum mmwlan_sta_state sta_state) {
 
     ESP_LOGI(TAG, "STA state changed to: %s", sta_state_desc[sta_state]);
     if(sta_state==0){
-        gateway_found = false;
+        gateway_connected = false;
     }else if (sta_state==2)
     {
-        gateway_found = true;
+        gateway_connected = true;
         mmosal_semb_give(gateway_connected_semaphore);
     }
     
+}
+
+static bool mac_address_is_valid(const uint8_t mac[6])
+{
+    for (int i = 0; i < 6; i++)
+    {
+        if (mac[i] != 0)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool halow_transport_is_link_up(){
+    if(link_is_up && gateway_connected && mac_address_is_valid(MAC_ADDRESS.DESTINATION_MAC_ADDRESS)){
+        return true;
+    }
+    return false;
 }

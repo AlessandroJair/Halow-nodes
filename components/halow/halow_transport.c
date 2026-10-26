@@ -38,6 +38,8 @@ esp_err_t halow_transport_init() {
     struct mmwlan_version version;
     const struct mmwlan_s1g_channel_list* channel_list;
 
+    bool ok;
+
     mmhal_init();
     mmwlan_init();
 
@@ -49,30 +51,28 @@ esp_err_t halow_transport_init() {
         return ESP_FAIL;
     }
 
+        scan_done_semaphore = mmosal_semb_create("scan_done_semaphore");
+    if (scan_done_semaphore == NULL) {
+        ESP_LOGE(TAG, "Failed to create scan semaphore");
+        return ESP_FAIL;
+    }
+
     link_up_semaphore = mmosal_semb_create("link_up_semaphore");
     if (link_up_semaphore == NULL) {
         ESP_LOGE(TAG, "Failed to create semaphore");
         return ESP_FAIL;
     }
 
-    scan_done_semaphore = mmosal_semb_create("scan_done_semaphore");
-    if (scan_done_semaphore == NULL) {
-        ESP_LOGE(TAG, "Failed to create scan semaphore");
+    gateway_connected_semaphore = mmosal_semb_create("gateway_connected_semaphore");
+    if (gateway_connected_semaphore == NULL) {
+        ESP_LOGE(TAG, "Failed to create connect gateaway semaphore");
         return ESP_FAIL;
     }
-
     status = mmwlan_register_link_state_cb(link_state_change_hanndler, link_up_semaphore);
 
     if(status!=MMWLAN_SUCCESS){
         ESP_LOGE(TAG, "Failed to register link callback state");
         return ESP_FAIL;
-    }
-
-    mmosal_semb_wait(link_up_semaphore, MAX_TIME_LINK);
-
-    if(link_is_up==true){
-        ESP_LOGE(TAG, "Time limit exceeded");
-        return ESP_ERR_TIMEOUT;
     }
     
     struct mmwlan_boot_args bootargs = MMWLAN_BOOT_ARGS_INIT;
@@ -112,7 +112,11 @@ esp_err_t halow_transport_init() {
     }
     ESP_LOGI(TAG, "Waiting for scan to finish...");
 
-    mmosal_semb_wait(scan_done_semaphore, UINT32_MAX);
+    ok = mmosal_semb_wait(scan_done_semaphore, MAX_TIME_LINK);
+    if(scan_completed==false && ok == false){
+        ESP_LOGE(TAG, "Time limit exceeded");
+        return ESP_ERR_TIMEOUT;
+    }
 
     ESP_LOGI(TAG, "Scan initiated successfully");
     
@@ -121,12 +125,8 @@ esp_err_t halow_transport_init() {
 
 esp_err_t connect_halow_device() {
     static enum mmwlan_status status;
+    bool ok;
 
-    gateway_connected_semaphore = mmosal_semb_create("gateway_connected_semaphore");
-    if (gateway_connected_semaphore == NULL) {
-        ESP_LOGE(TAG, "Failed to create connect gateaway semaphore");
-        return ESP_FAIL;
-    }
     struct mmwlan_sta_args sta_args = MMWLAN_STA_ARGS_INIT;
     sta_args.ssid_len = HALOW_SSID_LENGTH;
     memcpy(sta_args.ssid, HALOW_SSID, sta_args.ssid_len);
@@ -144,7 +144,19 @@ esp_err_t connect_halow_device() {
     }
 
     ESP_LOGI(TAG, "Waiting to connect %s", HALOW_SSID);
-    mmosal_semb_wait(link_up_semaphore, MAX_TIME_LINK);
+
+    ok = mmosal_semb_wait(link_up_semaphore, MAX_TIME_LINK);
+
+    if(link_is_up==false && ok == false){
+        ESP_LOGE(TAG, "Time limit exceeded");
+        return ESP_ERR_TIMEOUT;
+    }
+
+    mmosal_semb_wait(gateway_connected_semaphore, MAX_TIME_LINK);
+    if(gateway_connected==false && ok == false){
+        ESP_LOGE(TAG, "Time limit exceeded");
+        return ESP_ERR_TIMEOUT;
+    }
 
     return ESP_OK;
 }

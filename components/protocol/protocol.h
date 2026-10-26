@@ -34,12 +34,13 @@ struct mac_address
 
 extern struct mac_address MAC_ADDRESS;
 
-extern bool link_is_up;
-extern bool scan_completed;
-extern bool gateway_found;
+extern volatile bool link_is_up;
+extern volatile bool scan_completed;
+extern volatile bool gateway_connected;
 
 extern struct mmosal_semb *link_up_semaphore;
 extern struct mmosal_semb *scan_done_semaphore;
+extern struct mmosal_semb *gateway_connected_semaphore;
 
 static const uint8_t ETHERTYPE[2] = {
     0x88, 0xB5
