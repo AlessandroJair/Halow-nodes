@@ -12,8 +12,8 @@ void link_state_change_hanndler(enum mmwlan_link_state link_state, void *arg){
         gateway_connected = false;
     }else if (link_state==MMWLAN_LINK_UP){
         struct mmosal_semb *link_up_semaphore = (struct mmosal_semb *)arg;
-        mmosal_semb_give(link_up_semaphore);
         link_is_up = true;
+        mmosal_semb_give(link_up_semaphore);
     }
 }
 

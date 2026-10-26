@@ -23,6 +23,7 @@
 #define PASSPHRASE CONFIG_HALOW_PASSWORD
 
 #define MAX_TIME_LINK 30000
+#define ATTEMPS 3
 
 extern bool event_id_changed;
 
@@ -37,6 +38,7 @@ extern struct mac_address MAC_ADDRESS;
 extern volatile bool link_is_up;
 extern volatile bool scan_completed;
 extern volatile bool gateway_connected;
+extern bool gateway_found;
 
 extern struct mmosal_semb *link_up_semaphore;
 extern struct mmosal_semb *scan_done_semaphore;

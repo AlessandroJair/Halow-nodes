@@ -105,17 +105,31 @@ esp_err_t halow_transport_init() {
     struct mmwlan_scan_req scan_req = MMWLAN_SCAN_REQ_INIT;
     scan_req.scan_rx_cb = scan_rx_callback;
     scan_req.scan_complete_cb = scan_full_scan_callback;
-    status = mmwlan_scan_request(&scan_req);
+
+    ok = false;
+    for(int i = 0; i<ATTEMPS; i++){
+        ESP_LOGI(TAG, "Attemp: %d", i + 1);
+        status = mmwlan_scan_request(&scan_req);
+        ESP_LOGI(TAG, "Waiting for scan to finish...");
+        ok = mmosal_semb_wait(scan_done_semaphore, MAX_TIME_LINK);
+        if(status == MMWLAN_SUCCESS && scan_completed == true && ok == true && gateway_found == true){
+            continue;
+        }
+    }
+    
     if(status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to initiate scan");
         return ESP_FAIL;
     }
-    ESP_LOGI(TAG, "Waiting for scan to finish...");
-
-    ok = mmosal_semb_wait(scan_done_semaphore, MAX_TIME_LINK);
-    if(scan_completed==false && ok == false){
+    
+    if(scan_completed==false || ok == false){
         ESP_LOGE(TAG, "Time limit exceeded");
         return ESP_ERR_TIMEOUT;
+    }
+
+    if(gateway_found == false){
+        ESP_LOGE(TAG, "Gateaway not found");
+        return ESP_ERR_NOT_FOUND;
     }
 
     ESP_LOGI(TAG, "Scan initiated successfully");
@@ -147,13 +161,13 @@ esp_err_t connect_halow_device() {
 
     ok = mmosal_semb_wait(link_up_semaphore, MAX_TIME_LINK);
 
-    if(link_is_up==false && ok == false){
+    if(link_is_up==false || ok == false){
         ESP_LOGE(TAG, "Time limit exceeded");
         return ESP_ERR_TIMEOUT;
     }
 
-    mmosal_semb_wait(gateway_connected_semaphore, MAX_TIME_LINK);
-    if(gateway_connected==false && ok == false){
+    ok = mmosal_semb_wait(gateway_connected_semaphore, MAX_TIME_LINK);
+    if(gateway_connected==false || ok == false){
         ESP_LOGE(TAG, "Time limit exceeded");
         return ESP_ERR_TIMEOUT;
     }
