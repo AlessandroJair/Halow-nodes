@@ -109,11 +109,12 @@ esp_err_t halow_transport_init() {
     ok = false;
     for(int i = 0; i<ATTEMPS; i++){
         ESP_LOGI(TAG, "Attemp: %d", i + 1);
+        scan_completed = false;
         status = mmwlan_scan_request(&scan_req);
         ESP_LOGI(TAG, "Waiting for scan to finish...");
         ok = mmosal_semb_wait(scan_done_semaphore, MAX_TIME_LINK);
         if(status == MMWLAN_SUCCESS && scan_completed == true && ok == true && gateway_found == true){
-            continue;
+            break;
         }
     }
     
@@ -180,12 +181,17 @@ esp_err_t halow_transport_send(uint8_t *data, size_t length) {
     uint8_t packaged_data[PACKET_LENGTH];
     static enum mmwlan_status status;
 
+    if(!halow_transport_is_link_up()){
+        return ESP_ERR_INVALID_STATE;
+    }
+    
     memset(packaged_data, 0, PACKET_LENGTH);
     err = package_data(data, length, packaged_data, PACKET_LENGTH);
     if(err!=ESP_OK){
         ESP_LOGE(TAG, "Failed packaging");
         return ESP_FAIL;
     }
+
     status = mmwlan_tx(packaged_data, PACKET_LENGTH);
     if (status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to send data");

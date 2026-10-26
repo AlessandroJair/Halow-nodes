@@ -7,5 +7,5 @@
 
 void link_state_change_hanndler(enum mmwlan_link_state link_state, void *arg);
 void status_handler(enum mmwlan_sta_state sta_state);
-bool halow_transport_is_link_up();
+bool halow_transport_is_link_up(void);
 #endif

@@ -48,7 +48,7 @@ static bool mac_address_is_valid(const uint8_t mac[6])
     return false;
 }
 
-bool halow_transport_is_link_up(){
+bool halow_transport_is_link_up(void){
     if(link_is_up && gateway_connected && mac_address_is_valid(MAC_ADDRESS.DESTINATION_MAC_ADDRESS)){
         return true;
     }

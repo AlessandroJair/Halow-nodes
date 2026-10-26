@@ -38,7 +38,7 @@ extern struct mac_address MAC_ADDRESS;
 extern volatile bool link_is_up;
 extern volatile bool scan_completed;
 extern volatile bool gateway_connected;
-extern bool gateway_found;
+extern volatile bool gateway_found;
 
 extern struct mmosal_semb *link_up_semaphore;
 extern struct mmosal_semb *scan_done_semaphore;
