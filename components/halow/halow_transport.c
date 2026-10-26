@@ -1,7 +1,12 @@
 #include "halow_transport.h"
 
 static const char *TAG = "HaLOW Transport";
-static enum mmwlan_status status;
+
+struct mmosal_semb *link_up_semaphore;
+struct mmosal_semb *scan_done_semaphore;
+
+static volatile bool s_link_up = false;
+static volatile bool s_scan_done = false;
 
 struct mac_address MAC_ADDRESS = {
     .OWN_MAC_ADDRESS = {0},
@@ -30,10 +35,10 @@ static esp_err_t package_data(uint8_t *data, size_t length, uint8_t *packaged_da
 }
 
 esp_err_t halow_transport_init() {
-    
+
+    static enum mmwlan_status status;
     struct mmwlan_version version;
     const struct mmwlan_s1g_channel_list* channel_list;
-    struct mmosal_semb *link_up_semaphore;
 
     mmhal_init();
     mmwlan_init();
@@ -52,12 +57,18 @@ esp_err_t halow_transport_init() {
         return ESP_FAIL;
     }
 
+    scan_done_semaphore = mmosal_semb_create("scan_done_semaphore");
+    if (scan_done_semaphore == NULL) {
+        ESP_LOGE(TAG, "Failed to create scan semaphore");
+        return ESP_FAIL;
+    }
+
     status = mmwlan_register_link_state_cb(link_state_change_hanndler, link_up_semaphore);
     if(status!=MMWLAN_SUCCESS){
         ESP_LOGE(TAG, "Failed to register link callback state");
         return ESP_FAIL;
     }
-
+    
     struct mmwlan_boot_args bootargs = MMWLAN_BOOT_ARGS_INIT;
     status = mmwlan_boot(&bootargs);
 
@@ -93,13 +104,17 @@ esp_err_t halow_transport_init() {
         ESP_LOGE(TAG, "Failed to initiate scan");
         return ESP_FAIL;
     }
-    
+    ESP_LOGI(TAG, "Waiting for scan to finish...");
+
+    mmosal_semb_wait(scan_done_semaphore, MMOSAL_WAIT_FOREVER);
+
     ESP_LOGI(TAG, "Scan initiated successfully");
     
     return ESP_OK;
 }
 
 esp_err_t connect_halow_device() {
+    static enum mmwlan_status status;
     struct mmwlan_sta_args sta_args = MMWLAN_STA_ARGS_INIT;
 
     sta_args.ssid_len = sizeof(HALOW_SSID) - 1;
@@ -129,6 +144,8 @@ esp_err_t connect_halow_device() {
 esp_err_t halow_transport_send(uint8_t *data, size_t length) {
     esp_err_t err;
     uint8_t packaged_data[PACKET_LENGTH];
+    static enum mmwlan_status status;
+
     memset(packaged_data, 0, PACKET_LENGTH);
     err = package_data(data, length, packaged_data, PACKET_LENGTH);
     if(err!=ESP_OK){
