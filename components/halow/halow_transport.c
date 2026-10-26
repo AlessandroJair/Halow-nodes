@@ -34,7 +34,7 @@ static esp_err_t package_data(uint8_t *data, size_t length, uint8_t *packaged_da
 
 esp_err_t halow_transport_init() {
 
-    static enum mmwlan_status status;
+    enum mmwlan_status status;
     struct mmwlan_version version;
     const struct mmwlan_s1g_channel_list* channel_list;
 
@@ -139,8 +139,9 @@ esp_err_t halow_transport_init() {
 }
 
 esp_err_t connect_halow_device() {
-    static enum mmwlan_status status;
-    bool ok;
+    enum mmwlan_status status;
+    bool ok_link;
+    bool ok_gateway;
 
     struct mmwlan_sta_args sta_args = MMWLAN_STA_ARGS_INIT;
     sta_args.ssid_len = HALOW_SSID_LENGTH;
@@ -150,25 +151,29 @@ esp_err_t connect_halow_device() {
     memcpy(sta_args.passphrase, PASSPHRASE, sta_args.passphrase_len);
 
     sta_args.security_type = MMWLAN_SAE;
-
-    status = mmwlan_sta_enable(&sta_args, status_handler);
+    for(int i = 0; i<ATTEMPS; i++){
+        status = mmwlan_sta_enable(&sta_args, status_handler);
+        ESP_LOGI(TAG, "Waiting to connect %s", HALOW_SSID);
+        ok_link = mmosal_semb_wait(link_up_semaphore, MAX_TIME_LINK);
+        ok_gateway = mmosal_semb_wait(gateway_connected_semaphore, MAX_TIME_LINK);
+        if(status == MMWLAN_SUCCESS && gateway_connected == true && link_is_up == true && ok_link == true && ok_gateway == true){
+            break;
+        }
+    }
+    
 
     if (status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to enable STA mode");
         return ESP_FAIL;
     }
 
-    ESP_LOGI(TAG, "Waiting to connect %s", HALOW_SSID);
-
-    ok = mmosal_semb_wait(link_up_semaphore, MAX_TIME_LINK);
-
-    if(link_is_up==false || ok == false){
+    if(link_is_up==false || ok_link == false){
         ESP_LOGE(TAG, "Time limit exceeded");
         return ESP_ERR_TIMEOUT;
     }
 
-    ok = mmosal_semb_wait(gateway_connected_semaphore, MAX_TIME_LINK);
-    if(gateway_connected==false || ok == false){
+    
+    if(gateway_connected==false || ok_gateway == false){
         ESP_LOGE(TAG, "Time limit exceeded");
         return ESP_ERR_TIMEOUT;
     }
@@ -179,7 +184,7 @@ esp_err_t connect_halow_device() {
 esp_err_t halow_transport_send(uint8_t *data, size_t length) {
     esp_err_t err;
     uint8_t packaged_data[PACKET_LENGTH];
-    static enum mmwlan_status status;
+    enum mmwlan_status status;
 
     if(!halow_transport_is_link_up()){
         return ESP_ERR_INVALID_STATE;
