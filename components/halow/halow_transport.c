@@ -32,16 +32,15 @@ static esp_err_t package_data(uint8_t *data, size_t length, uint8_t *packaged_da
     return ESP_OK;
 }
 
-esp_err_t halow_transport_init() {
+esp_err_t halow_transport_init(void) {
 
     enum mmwlan_status status;
     struct mmwlan_version version;
     const struct mmwlan_s1g_channel_list* channel_list;
 
-    bool ok;
-
     mmhal_init();
     mmwlan_init();
+    fpga_event_queue_init();
 
     channel_list = mmwlan_lookup_regulatory_domain(get_regulatory_db(), COUNTRY_CODE); 
     status = mmwlan_set_channel_list(channel_list);
@@ -102,6 +101,13 @@ esp_err_t halow_transport_init() {
              MAC_ADDRESS.OWN_MAC_ADDRESS[2], MAC_ADDRESS.OWN_MAC_ADDRESS[3],
              MAC_ADDRESS.OWN_MAC_ADDRESS[4], MAC_ADDRESS.OWN_MAC_ADDRESS[5]);
 
+    return ESP_OK;
+}
+
+esp_err_t halow_transport_scan(void) {
+    enum mmwlan_status status;
+    bool ok;
+
     struct mmwlan_scan_req scan_req = MMWLAN_SCAN_REQ_INIT;
     scan_req.scan_rx_cb = scan_rx_callback;
     scan_req.scan_complete_cb = scan_full_scan_callback;
@@ -138,7 +144,7 @@ esp_err_t halow_transport_init() {
     return ESP_OK;
 }
 
-esp_err_t connect_halow_device() {
+esp_err_t connect_halow_device(void) {
     enum mmwlan_status status;
     bool ok_link;
     bool ok_gateway;
@@ -151,11 +157,17 @@ esp_err_t connect_halow_device() {
     memcpy(sta_args.passphrase, PASSPHRASE, sta_args.passphrase_len);
 
     sta_args.security_type = MMWLAN_SAE;
+    
     for(int i = 0; i<ATTEMPS; i++){
+        // Reset STA so a stale or auto-reconnecting session doesn't make enable fail.
+        mmwlan_sta_disable();
         status = mmwlan_sta_enable(&sta_args, status_handler);
+        if(status != MMWLAN_SUCCESS){
+            continue;
+        }
         ESP_LOGI(TAG, "Waiting to connect %s", HALOW_SSID);
         ok_link = mmosal_semb_wait(link_up_semaphore, MAX_TIME_LINK);
-        ok_gateway = mmosal_semb_wait(gateway_connected_semaphore, MAX_TIME_LINK);
+        ok_gateway = ok_link && mmosal_semb_wait(gateway_connected_semaphore, MAX_TIME_LINK);
         if(status == MMWLAN_SUCCESS && gateway_connected == true && link_is_up == true && ok_link == true && ok_gateway == true){
             break;
         }
@@ -179,18 +191,24 @@ esp_err_t connect_halow_device() {
     return ESP_OK;
 }
 
-esp_err_t halow_transport_send(uint8_t *data, size_t length) {
+esp_err_t halow_transport_send(void) {
     esp_err_t err;
     uint8_t packaged_data[PACKET_LENGTH];
     enum mmwlan_status status;
+    fpga_event_t event;
+
 
     if(!halow_transport_is_link_up()){
         ESP_LOGW(TAG, "TX cancelado: enlace HaLow caído");
         return ESP_ERR_INVALID_STATE;
     }
-    
+
+    if(xQueueReceive(fpga_event_queue,&event,pdMS_TO_TICKS(100)) != pdPASS){
+        return ESP_FAIL;
+    }
+
     memset(packaged_data, 0, PACKET_LENGTH);
-    err = package_data(data, length, packaged_data, PACKET_LENGTH);
+    err = package_data(event.data, sizeof(event.data), packaged_data, PACKET_LENGTH);
     if(err!=ESP_OK){
         ESP_LOGE(TAG, "Failed packaging");
         return ESP_FAIL;

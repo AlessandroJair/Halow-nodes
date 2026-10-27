@@ -6,20 +6,28 @@
 #include "driver/gpio.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
 #include "protocol.h"
 
-
-#define PIN_NUM_MISO 19
-#define PIN_NUM_MOSI 23
-#define PIN_NUM_CLK  18
-#define PIN_NUM_CS   5
+#define FPGA_SPI_HOST   SPI3_HOST
+#define PIN_NUM_MISO 13
+#define PIN_NUM_MOSI 11
+#define PIN_NUM_CLK  12
+#define PIN_NUM_CS   10
 
 #define FPGA_CLOCK_SPEED_HZ 1000000 
 #define BUFFER_SIZE 512
 #define FPGA_SPI_EVENT_SIZE 19
+#define FPGA_EVENT_QUEUE_LEN  64
 
+typedef struct {
+    uint8_t data[FPGA_SPI_EVENT_SIZE];
+} fpga_event_t;
+extern QueueHandle_t fpga_event_queue;
 
-esp_err_t fpga_spi_init();
-esp_err_t fpga_spi_read_event(uint8_t *data);
+esp_err_t fpga_event_queue_init(void);
+esp_err_t fpga_spi_init(void);
+esp_err_t fpga_spi_read_event(void);
 
 #endif // FPGA_SPI_H

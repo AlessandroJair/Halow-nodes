@@ -1,7 +1,6 @@
 #include "fpga_spi.h"
 
 static const char *TAG = "FPGA_SPI";
-bool event_id_changed = true;
 spi_bus_config_t buscfg = {
     .miso_io_num = PIN_NUM_MISO,
     .mosi_io_num = PIN_NUM_MOSI,
@@ -22,22 +21,35 @@ static spi_device_handle_t spi_device;
 static spi_transaction_t t;
 static uint8_t *tx_buffer = NULL;
 static uint8_t *rx_buffer = NULL;
-static uint16_t last_event_id = 0;
+static uint16_t last_event_id = UINT16_MAX;
+
+static uint32_t events_dropped = 0;
+static uint32_t events_enqueued = 0;
+QueueHandle_t fpga_event_queue;
 
 static uint16_t extract_id(const uint8_t *data){
     return ((uint16_t) data[0] << 5) | ((uint16_t) data[1] >> 3);
 }
 
-esp_err_t fpga_spi_init() {
-    esp_err_t ret;
-    ret = spi_bus_initialize(SPI2_HOST, &buscfg, 1);
-    if (ret != ESP_OK) {
-        return ret;
+esp_err_t fpga_event_queue_init(void){
+    fpga_event_queue = xQueueCreate(FPGA_EVENT_QUEUE_LEN, sizeof(fpga_event_t));
+    if(fpga_event_queue == NULL){
+        ESP_LOGE(TAG, "No se pudo crear la cola de eventos");
+        return ESP_ERR_NO_MEM;
     }
-    ret = spi_bus_add_device(SPI2_HOST, &devcfg, &spi_device);
-    if (ret != ESP_OK) {
-        spi_bus_free(SPI2_HOST);
-        return ret;
+    return ESP_OK;
+}
+
+esp_err_t fpga_spi_init(void) {
+    esp_err_t err;
+    err = spi_bus_initialize(FPGA_SPI_HOST, &buscfg, SPI_DMA_CH_AUTO);
+    if (err != ESP_OK) {
+        return err;
+    }
+    err = spi_bus_add_device(FPGA_SPI_HOST, &devcfg, &spi_device);
+    if (err != ESP_OK) {
+        spi_bus_free(FPGA_SPI_HOST);
+        return err;
     }
 
     rx_buffer = heap_caps_malloc(BUFFER_SIZE, MALLOC_CAP_DMA);
@@ -54,7 +66,7 @@ esp_err_t fpga_spi_init() {
         spi_bus_remove_device(spi_device);
         spi_device = NULL;
         
-        spi_bus_free(SPI2_HOST);
+        spi_bus_free(FPGA_SPI_HOST);
         return ESP_FAIL;
     }
 
@@ -65,30 +77,42 @@ esp_err_t fpga_spi_init() {
     return ESP_OK;
 }
 
-esp_err_t fpga_spi_read_event(uint8_t *data){
-    esp_err_t ret;
+esp_err_t fpga_spi_read_event(void){
+    esp_err_t err;
     memset(&t, 0, sizeof(t));
     t.length = FPGA_SPI_EVENT_SIZE * 8;
     t.rx_buffer = rx_buffer;
     t.tx_buffer = tx_buffer;
 
-    ret = spi_device_transmit(spi_device, &t);
-    if (ret != ESP_OK) {
+    err = spi_device_transmit(spi_device, &t);
+    if (err != ESP_OK) {
         ESP_LOGE(TAG, "SPI transmit failed");
-        return ret;
+        return err;
     }
 
     uint16_t current_event_id = extract_id(rx_buffer); 
-
     if (current_event_id == last_event_id) {
-        event_id_changed = false;
-        return ESP_OK;
+        return ESP_ERR_NOT_FOUND;
     }
 
-    event_id_changed = true;
+    fpga_event_t event;
+    memcpy(event.data, rx_buffer, FPGA_SPI_EVENT_SIZE);
+
+    if(xQueueSend(fpga_event_queue, &event, 0) != pdPASS){
+        events_dropped++;
+        ESP_LOGE(TAG,
+                 "Cola llena: evento %u descartado. Total descartados: %lu",
+                 (unsigned)current_event_id,
+                 (unsigned long)events_dropped);
+        return ESP_ERR_NO_MEM;
+    }
 
     last_event_id = current_event_id;
+    events_enqueued++;
 
-    memcpy(data, rx_buffer, FPGA_SPI_EVENT_SIZE);
+    ESP_LOGD(TAG, "Evento %u encolado. Total: %lu",
+             (unsigned)current_event_id,
+             (unsigned long)events_enqueued);
+    
     return ESP_OK;
 }

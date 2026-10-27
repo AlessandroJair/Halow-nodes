@@ -5,7 +5,6 @@
 #include <stdbool.h>
 #include "sdkconfig.h"
 
-
 #define MAC_ADDRESS_LENGTH_BYTES 6
 #define MAC_ADDRESS_LENGTH 18
 #define PAYLOAD_LENGTH 19
@@ -24,8 +23,6 @@
 
 #define MAX_TIME_LINK 30000
 #define ATTEMPS 3
-
-extern bool event_id_changed;
 
 struct mac_address
 {
