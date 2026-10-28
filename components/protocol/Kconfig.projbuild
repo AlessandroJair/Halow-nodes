@@ -15,8 +15,7 @@ menu "TAMBO Configuration"
     
     config HALOW_PASSWORD
         string "Wi-Fi HaLow password"
-        default "Halow123"
+        default ""
         help
             Password used to connect to the Wi-Fi HaLow gateway.
-
 endmenu

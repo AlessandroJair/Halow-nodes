@@ -117,7 +117,7 @@ esp_err_t fpga_spi_read_event(void){
 
     if(xQueueSend(fpga_event_queue, &event, 0) != pdPASS){
         if (current_event_id != pending_event_id) {
-            ESP_LOGW(TAG, "Cola llena: evento %u en espera", (unsigned)current_event_id);
+            ESP_LOGW(TAG, "Full queu: event %u waiting", (unsigned)current_event_id);
             pending_event_id = current_event_id;
         }
         return ESP_ERR_NO_MEM;
@@ -127,7 +127,7 @@ esp_err_t fpga_spi_read_event(void){
     last_event_id = current_event_id;
     events_enqueued++;
 
-    ESP_LOGD(TAG, "Evento %u encolado. Total: %lu",
+    ESP_LOGD(TAG, "Event %u in queue. Total: %lu",
              (unsigned)current_event_id,
              (unsigned long)events_enqueued);
     

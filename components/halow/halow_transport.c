@@ -11,6 +11,13 @@ struct mac_address MAC_ADDRESS = {
     .DESTINATION_MAC_ADDRESS = {0}
 };
 
+_Static_assert(sizeof(HALOW_SSID) - 1 <= sizeof(((struct mmwlan_sta_args *)0)->ssid),
+               "CONFIG_HALOW_SSID is too long");
+_Static_assert(sizeof(PASSPHRASE) - 1 < sizeof(((struct mmwlan_sta_args *)0)->passphrase),
+               "CONFIG_HALOW_PASSWORD is too long");
+_Static_assert(sizeof(PASSPHRASE) > 1,
+               "CONFIG_HALOW_PASSWORD is empty: set it in menuconfig (TAMBO Configuration)");
+               
 static esp_err_t package_data(uint8_t *data, size_t length, uint8_t *packaged_data, size_t packaged_length) {
     if (data == NULL || packaged_data == NULL) {
         ESP_LOGE(TAG, "Invalid data or packaged_data pointer");

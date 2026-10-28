@@ -24,7 +24,9 @@ void status_handler(enum mmwlan_sta_state sta_state) {
         "CONNECTED",
     };
 
-    ESP_LOGI(TAG, "STA state changed to: %s", sta_state_desc[sta_state]);
+    ESP_LOGI(TAG, "STA state changed to: %s",
+             (unsigned)sta_state < sizeof(sta_state_desc) / sizeof(sta_state_desc[0])
+                 ? sta_state_desc[sta_state] : "UNKNOWN");
     if(sta_state==0){
         gateway_connected = false;
     }else if (sta_state==2)
