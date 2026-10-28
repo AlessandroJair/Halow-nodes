@@ -6,8 +6,6 @@
 #include "driver/gpio.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/queue.h"
 #include "protocol.h"
 
 #define FPGA_SPI_HOST   SPI3_HOST
@@ -21,7 +19,7 @@
 #define FPGA_SPI_EVENT_SIZE 19
 #define FPGA_EVENT_QUEUE_LEN  64
 
-typedef struct {
+typedef struct{
     uint8_t data[FPGA_SPI_EVENT_SIZE];
 } fpga_event_t;
 extern QueueHandle_t fpga_event_queue;

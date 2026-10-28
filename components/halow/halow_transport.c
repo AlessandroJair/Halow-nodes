@@ -11,13 +11,26 @@ struct mac_address MAC_ADDRESS = {
     .DESTINATION_MAC_ADDRESS = {0}
 };
 
+QueueHandle_t cmd_queue_event;
+
 _Static_assert(sizeof(HALOW_SSID) - 1 <= sizeof(((struct mmwlan_sta_args *)0)->ssid),
                "CONFIG_HALOW_SSID is too long");
 _Static_assert(sizeof(PASSPHRASE) - 1 < sizeof(((struct mmwlan_sta_args *)0)->passphrase),
                "CONFIG_HALOW_PASSWORD is too long");
 _Static_assert(sizeof(PASSPHRASE) > 1,
                "CONFIG_HALOW_PASSWORD is empty: set it in menuconfig (TAMBO Configuration)");
-               
+
+static void rx_handler(uint8_t *header, unsigned header_len,
+                       uint8_t *payload, unsigned payload_len,
+                       void *arg){
+    if(header_len < PACKET_HEADER_SIZE || payload_len < PAYLOAD_COMMAND_LENGTH) return;
+    if (memcmp(&header[6], MAC_ADDRESS.DESTINATION_MAC_ADDRESS, 6) != 0) return;
+    if (memcmp(&header[12], ETHERTYPE, 2) != 0) return;
+    
+    node_cmd_t cmd = {0};
+    memcpy(&cmd.payload,payload,PAYLOAD_COMMAND_LENGTH);
+    xQueueSend(cmd_queue_event, &cmd, 0);
+}
 static esp_err_t package_data(uint8_t *data, size_t length, uint8_t *packaged_data, size_t packaged_length) {
     if (data == NULL || packaged_data == NULL) {
         ESP_LOGE(TAG, "Invalid data or packaged_data pointer");
@@ -46,6 +59,12 @@ esp_err_t halow_transport_init(void) {
 
     mmhal_init();
     mmwlan_init();
+
+    cmd_queue_event = xQueueCreate(CMD_EVENT_QUEUE_LEN, sizeof(node_cmd_t));
+    if (cmd_queue_event == NULL) {
+        ESP_LOGE(TAG, "Failed to create command queue");
+        return ESP_ERR_NO_MEM;
+    }
 
     channel_list = mmwlan_lookup_regulatory_domain(get_regulatory_db(), COUNTRY_CODE);
     if(channel_list == NULL) {
@@ -109,6 +128,12 @@ esp_err_t halow_transport_init(void) {
              MAC_ADDRESS.OWN_MAC_ADDRESS[0], MAC_ADDRESS.OWN_MAC_ADDRESS[1],
              MAC_ADDRESS.OWN_MAC_ADDRESS[2], MAC_ADDRESS.OWN_MAC_ADDRESS[3],
              MAC_ADDRESS.OWN_MAC_ADDRESS[4], MAC_ADDRESS.OWN_MAC_ADDRESS[5]);
+
+    status = mmwlan_register_rx_cb(rx_handler, NULL);
+    if(status != MMWLAN_SUCCESS){
+        ESP_LOGE(TAG, "Failed to register callback");
+        return ESP_FAIL;
+    }
 
     return ESP_OK;
 }
@@ -176,7 +201,6 @@ esp_err_t connect_halow_device(void) {
     sta_args.security_type = MMWLAN_SAE;
     
     for(int i = 0; i<ATTEMPS; i++){
-        mmwlan_sta_disable();
         mmosal_semb_wait(link_up_semaphore, 0);
         mmosal_semb_wait(gateway_connected_semaphore, 0);
         status = mmwlan_sta_enable(&sta_args, status_handler);

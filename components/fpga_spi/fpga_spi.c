@@ -22,7 +22,7 @@ static spi_transaction_t t;
 static uint8_t *tx_buffer = NULL;
 static uint8_t *rx_buffer = NULL;
 static uint16_t last_event_id = UINT16_MAX;
-static uint16_t pending_event_id = UINT16_MAX; // event that didn't fit in the queue yet
+static uint16_t pending_event_id = UINT16_MAX;
 
 static uint32_t events_dropped = 0;
 static uint32_t events_enqueued = 0;

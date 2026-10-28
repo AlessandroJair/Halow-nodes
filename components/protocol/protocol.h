@@ -4,12 +4,17 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "sdkconfig.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+
 
 #define MAC_ADDRESS_LENGTH_BYTES 6
 #define MAC_ADDRESS_LENGTH 18
 #define PAYLOAD_LENGTH 19
 #define PACKET_HEADER_SIZE 14
 #define PACKET_LENGTH (PACKET_HEADER_SIZE + PAYLOAD_LENGTH)
+
+#define PAYLOAD_COMMAND_LENGTH 3
 
 #define COUNTRY_CODE CONFIG_COUNTRY_CODE
 #ifndef COUNTRY_CODE
@@ -24,11 +29,16 @@
 #define MAX_TIME_LINK 30000
 #define ATTEMPS 3
 
+#define CMD_EVENT_QUEUE_LEN 30
 struct mac_address
 {
     uint8_t OWN_MAC_ADDRESS[MAC_ADDRESS_LENGTH_BYTES];
     uint8_t DESTINATION_MAC_ADDRESS[MAC_ADDRESS_LENGTH_BYTES];
 };
+
+typedef struct{
+    uint8_t payload[PAYLOAD_COMMAND_LENGTH];
+} node_cmd_t;
 
 extern struct mac_address MAC_ADDRESS;
 
@@ -40,6 +50,8 @@ extern volatile bool gateway_found;
 extern struct mmosal_semb *link_up_semaphore;
 extern struct mmosal_semb *scan_done_semaphore;
 extern struct mmosal_semb *gateway_connected_semaphore;
+
+extern QueueHandle_t cmd_queue_event;
 
 static const uint8_t ETHERTYPE[2] = {
     0x88, 0xB5
