@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "mode_1.h"
+#include "mode_2.h"
 #define MODE_SELECTED 1
 //MODE 1 = Full implementation
 //MODE 2 = Test: SPI connection, Gateaway transmission
@@ -7,7 +8,8 @@
 void app_main(void){
 #if MODE_SELECTED == 1
     mode_1_function();
-#else if MODE_SELECTED == 2
+#elif MODE_SELECTED == 2
+    mode_2_function();
 
 #endif
 }

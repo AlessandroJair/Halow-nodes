@@ -24,8 +24,8 @@ typedef struct{
 } fpga_event_t;
 extern QueueHandle_t fpga_event_queue;
 
-esp_err_t fpga_event_queue_init(void);
 esp_err_t fpga_spi_init(void);
+esp_err_t fpga_spi_read_raw(uint8_t *out);
 esp_err_t fpga_spi_read_event(void);
 
 #endif // FPGA_SPI_H

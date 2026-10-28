@@ -7,7 +7,7 @@ set(EXTRA_COMPONENT_DIRS
     "components/fpga_spi"
     "components/protocol"
     "components/halow"
-    "test"
+    "tests"
 )
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)

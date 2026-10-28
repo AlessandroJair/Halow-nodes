@@ -32,15 +32,6 @@ static uint16_t extract_id(const uint8_t *data){
     return ((uint16_t) data[0] << 5) | ((uint16_t) data[1] >> 3);
 }
 
-esp_err_t fpga_event_queue_init(void){
-    fpga_event_queue = xQueueCreate(FPGA_EVENT_QUEUE_LEN, sizeof(fpga_event_t));
-    if(fpga_event_queue == NULL){
-        ESP_LOGE(TAG, "Can't create event queue");
-        return ESP_ERR_NO_MEM;
-    }
-    return ESP_OK;
-}
-
 esp_err_t fpga_spi_init(void) {
     esp_err_t err;
     err = spi_bus_initialize(FPGA_SPI_HOST, &buscfg, SPI_DMA_CH_AUTO);
@@ -76,29 +67,38 @@ esp_err_t fpga_spi_init(void) {
 
     ESP_LOGI(TAG, "FPGA SPI initialized successfully");
 
-    err = fpga_event_queue_init();
-    if(err != ESP_OK){
-        ESP_LOGE(TAG, "Failed to initialize FPGA event queue: %s",
-             esp_err_to_name(err));
-        return err;
+    fpga_event_queue = xQueueCreate(FPGA_EVENT_QUEUE_LEN, sizeof(fpga_event_t));
+    if(fpga_event_queue == NULL){
+        ESP_LOGE(TAG, "Can't create event queue");
+        return ESP_ERR_NO_MEM;
     }
+    
     return ESP_OK;
 }
 
-esp_err_t fpga_spi_read_event(void){
-    esp_err_t err;
+esp_err_t fpga_spi_read_raw(uint8_t *out){
     memset(&t, 0, sizeof(t));
     t.length = FPGA_SPI_EVENT_SIZE * 8;
     t.rx_buffer = rx_buffer;
     t.tx_buffer = tx_buffer;
 
-    err = spi_device_transmit(spi_device, &t);
+    esp_err_t err = spi_device_transmit(spi_device, &t);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "SPI transmit failed");
         return err;
     }
+    memcpy(out, rx_buffer, FPGA_SPI_EVENT_SIZE);
+    return ESP_OK;
+}
 
-    uint16_t current_event_id = extract_id(rx_buffer); 
+esp_err_t fpga_spi_read_event(void){
+    fpga_event_t event;
+    esp_err_t err = fpga_spi_read_raw(event.data);
+    if (err != ESP_OK) {
+        return err;
+    }
+
+    uint16_t current_event_id = extract_id(event.data);
     if (current_event_id == last_event_id) {
         return ESP_ERR_NOT_FOUND;
     }
@@ -111,9 +111,6 @@ esp_err_t fpga_spi_read_event(void){
                  (unsigned long)events_dropped);
         pending_event_id = UINT16_MAX;
     }
-
-    fpga_event_t event;
-    memcpy(event.data, rx_buffer, FPGA_SPI_EVENT_SIZE);
 
     if(xQueueSend(fpga_event_queue, &event, 0) != pdPASS){
         if (current_event_id != pending_event_id) {
