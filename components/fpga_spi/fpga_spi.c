@@ -74,6 +74,13 @@ esp_err_t fpga_spi_init(void) {
     memset(rx_buffer, 0, BUFFER_SIZE);
 
     ESP_LOGI(TAG, "FPGA SPI initialized successfully");
+
+    err = fpga_event_queue_init();
+    if(err != ESP_OK){
+        ESP_LOGE(TAG, "Failed to initialize FPGA event queue: %s",
+             esp_err_to_name(err));
+        return err;
+    }
     return ESP_OK;
 }
 

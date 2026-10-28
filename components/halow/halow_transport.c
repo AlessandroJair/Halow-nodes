@@ -40,13 +40,16 @@ esp_err_t halow_transport_init(void) {
 
     mmhal_init();
     mmwlan_init();
-    fpga_event_queue_init();
 
-    channel_list = mmwlan_lookup_regulatory_domain(get_regulatory_db(), COUNTRY_CODE); 
+    channel_list = mmwlan_lookup_regulatory_domain(get_regulatory_db(), COUNTRY_CODE);
+    if(channel_list == NULL) {
+        ESP_LOGE(TAG, "Country code %s not found in regulatory database", COUNTRY_CODE);
+        return ESP_ERR_NOT_FOUND;
+    }
     status = mmwlan_set_channel_list(channel_list);
 
     if(status != MMWLAN_SUCCESS) {
-        ESP_LOGE(TAG, "Failed to set country code %s", channel_list->country_code);
+        ESP_LOGE(TAG, "Failed to set country code %s", COUNTRY_CODE);
         return ESP_FAIL;
     }
 
@@ -129,9 +132,14 @@ esp_err_t halow_transport_scan(void) {
         return ESP_FAIL;
     }
     
-    if(scan_completed==false || ok == false){
+    if(ok == false){
         ESP_LOGE(TAG, "Time limit exceeded");
         return ESP_ERR_TIMEOUT;
+    }
+
+    if(scan_completed == false){
+        ESP_LOGE(TAG, "Scan failed");
+        return ESP_FAIL;
     }
 
     if(gateway_found == false){
@@ -203,21 +211,23 @@ esp_err_t halow_transport_send(void) {
         return ESP_ERR_INVALID_STATE;
     }
 
-    if(xQueueReceive(fpga_event_queue,&event,pdMS_TO_TICKS(100)) != pdPASS){
+    if(xQueuePeek(fpga_event_queue,&event,pdMS_TO_TICKS(100)) != pdPASS){
         return ESP_FAIL;
     }
 
     memset(packaged_data, 0, PACKET_LENGTH);
     err = package_data(event.data, sizeof(event.data), packaged_data, PACKET_LENGTH);
     if(err!=ESP_OK){
-        ESP_LOGE(TAG, "Failed packaging");
+        ESP_LOGE(TAG, "Failed packaging, event dropped");
+        xQueueReceive(fpga_event_queue, &event, 0);
         return ESP_FAIL;
     }
 
     status = mmwlan_tx(packaged_data, PACKET_LENGTH);
     if (status != MMWLAN_SUCCESS) {
-        ESP_LOGE(TAG, "Failed to send data");
+        ESP_LOGE(TAG, "Failed to send data, will retry");
         return ESP_FAIL;
     }
+    xQueueReceive(fpga_event_queue, &event, 0);
     return ESP_OK;
 }

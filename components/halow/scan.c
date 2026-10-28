@@ -19,10 +19,11 @@ void scan_rx_callback(const struct mmwlan_scan_result *result, void *arg) {
 
 void scan_full_scan_callback(enum mmwlan_scan_state state, void *arg) {
     (void)arg; // Unused parameter
-    (void)state; // Unused parameter
     if(state==MMWLAN_SCAN_SUCCESSFUL){
         ESP_LOGI(TAG, "Full scan completed");
         scan_completed = true;
-        mmosal_semb_give(scan_done_semaphore);
+    }else{
+        ESP_LOGW(TAG, "Scan ended with state %d", state);
     }
+    mmosal_semb_give(scan_done_semaphore);
 }
