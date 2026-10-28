@@ -33,7 +33,6 @@ static esp_err_t package_data(uint8_t *data, size_t length, uint8_t *packaged_da
 }
 
 esp_err_t halow_transport_init(void) {
-
     enum mmwlan_status status;
     struct mmwlan_version version;
     const struct mmwlan_s1g_channel_list* channel_list;
@@ -53,7 +52,7 @@ esp_err_t halow_transport_init(void) {
         return ESP_FAIL;
     }
 
-        scan_done_semaphore = mmosal_semb_create("scan_done_semaphore");
+    scan_done_semaphore = mmosal_semb_create("scan_done_semaphore");
     if (scan_done_semaphore == NULL) {
         ESP_LOGE(TAG, "Failed to create scan semaphore");
         return ESP_FAIL;
@@ -120,6 +119,9 @@ esp_err_t halow_transport_scan(void) {
         ESP_LOGI(TAG, "Attemp: %d", i + 1);
         scan_completed = false;
         status = mmwlan_scan_request(&scan_req);
+        if(status != MMWLAN_SUCCESS){
+            continue;
+        }
         ESP_LOGI(TAG, "Waiting for scan to finish...");
         ok = mmosal_semb_wait(scan_done_semaphore, MAX_TIME_LINK);
         if(status == MMWLAN_SUCCESS && scan_completed == true && ok == true && gateway_found == true){
@@ -167,8 +169,9 @@ esp_err_t connect_halow_device(void) {
     sta_args.security_type = MMWLAN_SAE;
     
     for(int i = 0; i<ATTEMPS; i++){
-        // Reset STA so a stale or auto-reconnecting session doesn't make enable fail.
         mmwlan_sta_disable();
+        mmosal_semb_wait(link_up_semaphore, 0);
+        mmosal_semb_wait(gateway_connected_semaphore, 0);
         status = mmwlan_sta_enable(&sta_args, status_handler);
         if(status != MMWLAN_SUCCESS){
             continue;
@@ -204,7 +207,6 @@ esp_err_t halow_transport_send(void) {
     uint8_t packaged_data[PACKET_LENGTH];
     enum mmwlan_status status;
     fpga_event_t event;
-
 
     if(!halow_transport_is_link_up()){
         ESP_LOGW(TAG, "TX cancelado: enlace HaLow caído");

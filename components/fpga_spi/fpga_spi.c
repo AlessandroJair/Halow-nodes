@@ -22,6 +22,7 @@ static spi_transaction_t t;
 static uint8_t *tx_buffer = NULL;
 static uint8_t *rx_buffer = NULL;
 static uint16_t last_event_id = UINT16_MAX;
+static uint16_t pending_event_id = UINT16_MAX; // event that didn't fit in the queue yet
 
 static uint32_t events_dropped = 0;
 static uint32_t events_enqueued = 0;
@@ -34,7 +35,7 @@ static uint16_t extract_id(const uint8_t *data){
 esp_err_t fpga_event_queue_init(void){
     fpga_event_queue = xQueueCreate(FPGA_EVENT_QUEUE_LEN, sizeof(fpga_event_t));
     if(fpga_event_queue == NULL){
-        ESP_LOGE(TAG, "No se pudo crear la cola de eventos");
+        ESP_LOGE(TAG, "Can't create event queue");
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
@@ -102,18 +103,27 @@ esp_err_t fpga_spi_read_event(void){
         return ESP_ERR_NOT_FOUND;
     }
 
+    if (pending_event_id != UINT16_MAX && current_event_id != pending_event_id) {
+        events_dropped++;
+        ESP_LOGE(TAG,
+                 "Event %u missed. Total missed events: %lu",
+                 (unsigned)pending_event_id,
+                 (unsigned long)events_dropped);
+        pending_event_id = UINT16_MAX;
+    }
+
     fpga_event_t event;
     memcpy(event.data, rx_buffer, FPGA_SPI_EVENT_SIZE);
 
     if(xQueueSend(fpga_event_queue, &event, 0) != pdPASS){
-        events_dropped++;
-        ESP_LOGE(TAG,
-                 "Cola llena: evento %u descartado. Total descartados: %lu",
-                 (unsigned)current_event_id,
-                 (unsigned long)events_dropped);
+        if (current_event_id != pending_event_id) {
+            ESP_LOGW(TAG, "Cola llena: evento %u en espera", (unsigned)current_event_id);
+            pending_event_id = current_event_id;
+        }
         return ESP_ERR_NO_MEM;
     }
 
+    pending_event_id = UINT16_MAX;
     last_event_id = current_event_id;
     events_enqueued++;
 

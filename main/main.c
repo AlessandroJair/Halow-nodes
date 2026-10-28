@@ -32,10 +32,10 @@ void app_main(void){
     xTaskCreate(fpga_reader_task, "fpga_reader", 4096, NULL, 5, NULL);
     ESP_ERROR_CHECK(halow_transport_init());
     while(halow_transport_scan() != ESP_OK){
-        ESP_LOGW(TAG, "Gateway no encontrado, reintentando scan");
+        ESP_LOGW(TAG, "Gateway no found, retrying scan");
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
-    ESP_LOGI(TAG, "Iniciando modo 1");
+    ESP_LOGI(TAG, "Begin communication");
     while(1){
         if(!halow_transport_is_link_up() && scan_completed && gateway_found){
             wait_for_reconnection();
