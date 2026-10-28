@@ -31,7 +31,8 @@ static void rx_handler(uint8_t *header, unsigned header_len,
     memcpy(&cmd.payload,payload,PAYLOAD_COMMAND_LENGTH);
     xQueueSend(cmd_queue_event, &cmd, 0);
 }
-static esp_err_t package_data(uint8_t *data, size_t length, uint8_t *packaged_data, size_t packaged_length) {
+
+static esp_err_t package_data(const uint8_t *data, size_t length, uint8_t *packaged_data, size_t packaged_length) {
     if (data == NULL || packaged_data == NULL) {
         ESP_LOGE(TAG, "Invalid data or packaged_data pointer");
         return ESP_ERR_INVALID_ARG;
@@ -263,4 +264,26 @@ esp_err_t halow_transport_send(void) {
     }
     xQueueReceive(fpga_event_queue, &event, 0);
     return ESP_OK;
+}
+
+esp_err_t halow_transport_send_payload(const uint8_t *data, size_t len){
+    uint8_t frame[PACKET_LENGTH] = {0};
+    if (package_data(data, len, frame, PACKET_LENGTH) != ESP_OK) return ESP_FAIL;
+    return mmwlan_tx(frame, PACKET_LENGTH) == MMWLAN_SUCCESS ? ESP_OK : ESP_FAIL;
+}
+
+void wait_for_reconnection(void){
+    esp_err_t err;
+    while(!halow_transport_is_link_up()){
+        ESP_LOGI(TAG, "Enlace caído. Próxima comprobación");
+        if(halow_transport_is_link_up()){
+            ESP_LOGI(TAG, "Reconnected");
+            break;
+        }
+        err = connect_halow_device();
+        if(err!=ESP_OK){
+            ESP_LOGI(TAG, "Can't connect the halow device: %d", err);
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
 }

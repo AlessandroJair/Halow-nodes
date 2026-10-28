@@ -7,7 +7,7 @@ static const char *TAG = "TEST_FPGA_SPI";
 #define TEST_MAX_MISMATCH_LOGS 10
 
 // Fixed pattern
-static const uint8_t test_event[FPGA_SPI_EVENT_SIZE] = {
+const uint8_t test_event[FPGA_SPI_EVENT_SIZE] = {
     0x01, 0x23, 0x45, 0x67, 0x89,
     0xAB, 0xCD, 0xEF, 0x10, 0x32,
     0x54, 0x76, 0x98, 0xBA, 0xDC,

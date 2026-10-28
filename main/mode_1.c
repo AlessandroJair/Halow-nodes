@@ -2,22 +2,6 @@
 
 static const char *TAG = "MODE 1";
 
-static void wait_for_reconnection(){
-    esp_err_t err;
-    while(!halow_transport_is_link_up()){
-        ESP_LOGI(TAG, "Enlace caído. Próxima comprobación");
-        if(halow_transport_is_link_up()){
-            ESP_LOGI(TAG, "Reconnected");
-            break;
-        }
-        err = connect_halow_device();
-        if(err!=ESP_OK){
-            ESP_LOGI(TAG, "Can't connect the halow device: %d", err);
-        }
-        vTaskDelay(pdMS_TO_TICKS(1000));
-    }
-}
-
 static void fpga_reader_task(void *arg){
     while(1){
         fpga_spi_read_event();
