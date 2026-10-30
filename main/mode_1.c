@@ -24,8 +24,9 @@ void mode_1_function(void){
             continue;
         }
         if(halow_transport_is_link_up()){
-            halow_transport_send();
+            if(halow_transport_send() != ESP_OK){
+                vTaskDelay(pdMS_TO_TICKS(100));
+            }
         }
-        vTaskDelay(pdMS_TO_TICKS(100));
     }
 }

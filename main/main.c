@@ -2,6 +2,7 @@
 #include "mode_1.h"
 #include "mode_2.h"
 #define MODE_SELECTED 1
+//MODE 0 = Full implementation: only send ID and timestamp and wait confirmation to send the other data
 //MODE 1 = Full implementation
 //MODE 2 = Test: SPI connection, Gateaway transmission
 //MODE 3 = Benchmark implementation

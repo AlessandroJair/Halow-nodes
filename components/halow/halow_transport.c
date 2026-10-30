@@ -245,7 +245,7 @@ esp_err_t halow_transport_send(void) {
         return ESP_ERR_INVALID_STATE;
     }
 
-    if(xQueuePeek(fpga_event_queue,&event,pdMS_TO_TICKS(100)) != pdPASS){
+    if(xQueuePeek(fpga_event_queue,&event,portMAX_DELAY) != pdPASS){
         return ESP_FAIL;
     }
 
