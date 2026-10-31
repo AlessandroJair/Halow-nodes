@@ -5,7 +5,6 @@ static const char *TAG = "MODE 1";
 static void fpga_reader_task(void *arg){
     while(1){
         fpga_spi_read_event();
-        vTaskDelay(pdMS_TO_TICKS(100));
     }
 }
 

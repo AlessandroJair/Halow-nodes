@@ -12,11 +12,7 @@ spi_bus_config_t buscfg = {
 };
 
 static spi_slave_transaction_t t[FPGA_SPI_QUEUED];
-static spi_slave_transaction_t *done;
 static uint16_t last_event_id = UINT16_MAX;
-static uint16_t pending_event_id = UINT16_MAX;
-
-static uint32_t events_dropped = 0;
 static uint32_t events_enqueued = 0;
 QueueHandle_t fpga_event_queue;
 
@@ -49,6 +45,10 @@ esp_err_t fpga_spi_init(void) {
         return err;
     }
 
+    gpio_set_pull_mode(PIN_NUM_MOSI, GPIO_PULLUP_ONLY);
+    gpio_set_pull_mode(PIN_NUM_CLK, GPIO_PULLUP_ONLY);
+    gpio_set_pull_mode(PIN_NUM_CS, GPIO_PULLUP_ONLY);
+
     err = spi_slave_initialize(FPGA_SPI_HOST, &buscfg, &slvcfg, SPI_DMA_CH_AUTO);
     if (err != ESP_OK) {
         spi_slave_free(FPGA_SPI_HOST);
@@ -79,17 +79,33 @@ esp_err_t fpga_spi_init(void) {
 }
 
 esp_err_t fpga_spi_read_raw(uint8_t *out){
-    esp_err_t err = spi_slave_get_trans_result(FPGA_SPI_HOST,&done, portMAX_DELAY);
+    spi_slave_transaction_t *done;
+    esp_err_t err = spi_slave_get_trans_result(FPGA_SPI_HOST, &done, portMAX_DELAY);
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "SPI transmit failed");
+        ESP_LOGE(TAG, "Failed to get SPI transaction");
         return err;
     }
-    bool ok = done->trans_len >=FPGA_SPI_EVENT_SIZE*8;
-    if(!ok){
+
+    size_t received_bits = done->trans_len;
+    bool ok = received_bits >=FPGA_SPI_EVENT_SIZE*8;
+    if (ok) {
+        memcpy(out, done->rx_buffer, FPGA_SPI_EVENT_SIZE);
+    }
+
+
+    err = spi_slave_queue_trans(FPGA_SPI_HOST, done, portMAX_DELAY);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to requeue SPI transaction");
+        return err;
+    }
+
+    if (!ok) {
+        ESP_LOGE(TAG, "Invalid SPI transfer size: received %u bits, expected at least %u bits",
+                (unsigned int)received_bits,
+                (unsigned int)(FPGA_SPI_EVENT_SIZE * 8));
+
         return ESP_ERR_INVALID_SIZE;
     }
-    memcpy(out, done->rx_buffer, FPGA_SPI_EVENT_SIZE);
-    spi_slave_queue_trans(FPGA_SPI_HOST, &t, portMAX_DELAY);
     return ESP_OK;
 }
 
@@ -105,24 +121,7 @@ esp_err_t fpga_spi_read_event(void){
         return ESP_ERR_NOT_FOUND;
     }
 
-    if (pending_event_id != UINT16_MAX && current_event_id != pending_event_id) {
-        events_dropped++;
-        ESP_LOGE(TAG,
-                "Event %u missed. Total missed events: %lu",
-                (unsigned)pending_event_id,
-                (unsigned long)events_dropped);
-        pending_event_id = UINT16_MAX;
-    }
-
-    if(xQueueSend(fpga_event_queue, &event, 0) != pdPASS){
-        if (current_event_id != pending_event_id) {
-            ESP_LOGW(TAG, "Full queue: event %u waiting", (unsigned)current_event_id);
-            pending_event_id = current_event_id;
-        }
-        return ESP_ERR_NO_MEM;
-    }
-
-    pending_event_id = UINT16_MAX;
+    xQueueSend(fpga_event_queue, &event, portMAX_DELAY);
     last_event_id = current_event_id;
     events_enqueued++;
 

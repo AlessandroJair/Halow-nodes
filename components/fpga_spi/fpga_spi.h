@@ -15,10 +15,8 @@
 #define PIN_NUM_CS   10
 #define PIN_NUM_READY 14
 
-#define FPGA_CLOCK_SPEED_HZ 1000000 
-#define BUFFER_SIZE 512
-#define FPGA_SPI_TRANS_SIZE 20
-#define FPGA_SPI_EVENT_SIZE 19 //Real: 19 bytes, but DMA requires  a length of multiples of 4 bytes
+#define FPGA_SPI_TRANS_SIZE 20 //Real: 19 bytes, but DMA requires a length of multiples of 4 bytes
+#define FPGA_SPI_EVENT_SIZE 19
 #define FPGA_EVENT_QUEUE_LEN  64
 #define FPGA_SPI_QUEUED 4
 
