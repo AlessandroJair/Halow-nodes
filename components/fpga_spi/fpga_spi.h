@@ -13,7 +13,9 @@
 #define PIN_NUM_MOSI 11
 #define PIN_NUM_CLK  12
 #define PIN_NUM_CS   10
+
 #define PIN_NUM_READY 14
+#define PIN_NUM_REQ 15
 
 #define FPGA_SPI_TRANS_SIZE 20 //Real: 19 bytes, but DMA requires a length of multiples of 4 bytes
 #define FPGA_SPI_EVENT_SIZE 19
@@ -26,6 +28,8 @@ typedef struct{
 extern QueueHandle_t fpga_event_queue;
 
 esp_err_t fpga_spi_init(void);
+esp_err_t fpga_spi_bus_start(void);
+esp_err_t fpga_spi_bus_stop(void);
 esp_err_t fpga_spi_read_raw(uint8_t *out);
 esp_err_t fpga_spi_read_event(void);
 

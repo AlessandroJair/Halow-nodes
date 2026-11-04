@@ -37,9 +37,16 @@ static uint16_t extract_id(const uint8_t *data){
 }
 
 esp_err_t fpga_spi_init(void) {
-    gpio_config_t io = { .pin_bit_mask = 1ULL << PIN_NUM_READY, .mode = GPIO_MODE_OUTPUT };
     esp_err_t err;
+    gpio_config_t io;
 
+    io = (gpio_config_t){ .pin_bit_mask = 1ULL << PIN_NUM_READY, .mode = GPIO_MODE_OUTPUT };
+    err = gpio_config(&io);
+    if(err != ESP_OK){
+        return err;
+    }
+
+    io = (gpio_config_t){ .pin_bit_mask = 1ULL << PIN_NUM_REQ, .mode = GPIO_MODE_INPUT };
     err = gpio_config(&io);
     if(err != ESP_OK){
         return err;
@@ -48,12 +55,6 @@ esp_err_t fpga_spi_init(void) {
     gpio_set_pull_mode(PIN_NUM_MOSI, GPIO_PULLUP_ONLY);
     gpio_set_pull_mode(PIN_NUM_CLK, GPIO_PULLUP_ONLY);
     gpio_set_pull_mode(PIN_NUM_CS, GPIO_PULLUP_ONLY);
-
-    err = spi_slave_initialize(FPGA_SPI_HOST, &buscfg, &slvcfg, SPI_DMA_CH_AUTO);
-    if (err != ESP_OK) {
-        spi_slave_free(FPGA_SPI_HOST);
-        return err;
-    }
 
     fpga_event_queue = xQueueCreate(FPGA_EVENT_QUEUE_LEN, sizeof(fpga_event_t));
     if(fpga_event_queue == NULL){
@@ -78,9 +79,30 @@ esp_err_t fpga_spi_init(void) {
     return ESP_OK;
 }
 
+esp_err_t fpga_spi_bus_start(void){
+    esp_err_t err;
+    err = spi_slave_initialize(FPGA_SPI_HOST, &buscfg, &slvcfg, SPI_DMA_CH_AUTO);
+    if (err != ESP_OK) {
+        spi_slave_free(FPGA_SPI_HOST);
+        return err;
+    }
+    for (int i = 0; i < FPGA_SPI_QUEUED; i++)
+        spi_slave_queue_trans(FPGA_SPI_HOST, &t[i], portMAX_DELAY);
+    return ESP_OK;
+}
+
+esp_err_t fpga_spi_bus_stop(void){
+    esp_err_t err = spi_slave_free(FPGA_SPI_HOST);
+    if (err != ESP_OK) {
+        return err;
+    }
+    gpio_set_level(PIN_NUM_READY, 0);
+    return ESP_OK;
+}
+
 esp_err_t fpga_spi_read_raw(uint8_t *out){
     spi_slave_transaction_t *done;
-    esp_err_t err = spi_slave_get_trans_result(FPGA_SPI_HOST, &done, portMAX_DELAY);
+    esp_err_t err = spi_slave_get_trans_result(FPGA_SPI_HOST, &done, pdMS_TO_TICKS(20));
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "Failed to get SPI transaction");
         return err;
