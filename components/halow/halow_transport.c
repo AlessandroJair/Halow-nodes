@@ -112,11 +112,13 @@ esp_err_t halow_transport_init(void) {
     
     struct mmwlan_boot_args bootargs = MMWLAN_BOOT_ARGS_INIT;
     status = mmwlan_boot(&bootargs);
-
     if(status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to boot the transceiver");
         return ESP_FAIL;
     }
+
+    mmwlan_set_power_save_mode(MMWLAN_PS_ENABLED);
+    mmwlan_set_health_check_interval(0,0); //Disable health check
 
     status = mmwlan_get_version(&version);
 
@@ -247,13 +249,13 @@ esp_err_t halow_transport_send(void) {
     enum mmwlan_status status;
     fpga_event_t event;
 
+    if(xQueuePeek(fpga_event_queue,&event,pdMS_TO_TICKS(MAX_TIME_QUEUE_WAIT)) != pdPASS){
+        return ESP_ERR_TIMEOUT;
+    }
+
     if(!halow_transport_is_link_up()){
         ESP_LOGW(TAG, "TX cancelado: enlace HaLow caído");
         return ESP_ERR_INVALID_STATE;
-    }
-
-    if(xQueuePeek(fpga_event_queue,&event,portMAX_DELAY) != pdPASS){
-        return ESP_FAIL;
     }
 
     memset(packaged_data, 0, PACKET_LENGTH);
@@ -287,16 +289,15 @@ esp_err_t halow_transport_send_payload(const uint8_t *data, size_t len){
 
 void wait_for_reconnection(void){
     esp_err_t err;
+    uint32_t backoff_ms = RECONNECT_BACKOFF_MIN_MS;
     while(!halow_transport_is_link_up()){
-        ESP_LOGI(TAG, "Enlace caído. Próxima comprobación");
-        if(halow_transport_is_link_up()){
+        err = connect_halow_device();
+        if(err == ESP_OK){
             ESP_LOGI(TAG, "Reconnected");
             break;
         }
-        err = connect_halow_device();
-        if(err!=ESP_OK){
-            ESP_LOGI(TAG, "Can't connect the halow device: %d", err);
-        }
-        vTaskDelay(pdMS_TO_TICKS(1000));
+        ESP_LOGW(TAG, "Can't connect the halow device: %d, retry in %lu ms", err, (unsigned long)backoff_ms);
+        vTaskDelay(pdMS_TO_TICKS(backoff_ms));
+        backoff_ms = backoff_ms * 2 > RECONNECT_BACKOFF_MAX_MS ? RECONNECT_BACKOFF_MAX_MS : backoff_ms * 2;
     }
 }

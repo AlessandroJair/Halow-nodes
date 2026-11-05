@@ -91,10 +91,13 @@ esp_err_t fpga_spi_bus_start(void){
 }
 
 esp_err_t fpga_spi_bus_stop(void){
-    esp_err_t err = ESP_OK;
-    while(err != ESP_OK && err != ESP_ERR_TIMEOUT){ 
+    esp_err_t err;
+    // Drain pending transactions. These codes mean a transaction was consumed;
+    // anything else (timeout or driver error) means nothing left to read.
+    do {
         err = fpga_spi_read_event();
-    }
+    } while (err == ESP_OK || err == ESP_ERR_NOT_FOUND ||
+             err == ESP_ERR_NO_MEM || err == ESP_ERR_INVALID_SIZE);
 
     err = spi_slave_free(FPGA_SPI_HOST);
     if (err != ESP_OK) {

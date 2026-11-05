@@ -56,11 +56,12 @@ void mode_1_function(void){
             continue;
         }
         if(halow_transport_is_link_up()){
-            if(halow_transport_send() != ESP_OK){
+            esp_err_t err = halow_transport_send();
+            if(err != ESP_OK && err != ESP_ERR_TIMEOUT){
                 vTaskDelay(pdMS_TO_TICKS(100));
             }
         } else {
-            vTaskDelay(pdMS_TO_TICKS(100));
+            vTaskDelay(pdMS_TO_TICKS(LINK_DOWN_POLL_MS));
         }
     }
 }
