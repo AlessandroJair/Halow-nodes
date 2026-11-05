@@ -2,7 +2,7 @@
 
 static const char *TAG = "FPGA_SPI";
 
-spi_bus_config_t buscfg = {
+static const spi_bus_config_t buscfg = {
     .miso_io_num = PIN_NUM_MISO,
     .mosi_io_num = PIN_NUM_MOSI,
     .sclk_io_num = PIN_NUM_CLK,
@@ -14,6 +14,7 @@ spi_bus_config_t buscfg = {
 static spi_slave_transaction_t t[FPGA_SPI_QUEUED];
 static uint16_t last_event_id = UINT16_MAX;
 static uint32_t events_enqueued = 0;
+static uint32_t events_dropped = 0;
 QueueHandle_t fpga_event_queue;
 
 static void IRAM_ATTR ready_on(spi_slave_transaction_t *t){
@@ -24,7 +25,7 @@ static void IRAM_ATTR ready_off(spi_slave_transaction_t *t){
     gpio_set_level(PIN_NUM_READY, 0);
 }
 
-spi_slave_interface_config_t slvcfg = {
+static const spi_slave_interface_config_t slvcfg = {
     .mode = 0,                 
     .spics_io_num = PIN_NUM_CS,           
     .queue_size = FPGA_SPI_QUEUED,
@@ -153,6 +154,9 @@ esp_err_t fpga_spi_read_event(void){
     }
 
     if(xQueueSend(fpga_event_queue, &event, 0) != pdPASS) {
+        events_dropped++;
+        ESP_LOGW(TAG, "Queue full, event %u dropped. Total dropped: %lu",
+                (unsigned)current_event_id, (unsigned long)events_dropped);
         return ESP_ERR_NO_MEM;
     }
     

@@ -7,6 +7,7 @@ struct mmosal_semb *scan_done_semaphore;
 struct mmosal_semb *gateway_connected_semaphore;
 
 static esp_pm_lock_handle_t tx_lock;
+static unsigned tx_retries = 0;
 
 struct mac_address MAC_ADDRESS = {
     .OWN_MAC_ADDRESS = {0},
@@ -255,6 +256,7 @@ esp_err_t halow_transport_send(void) {
 
     if(!halow_transport_is_link_up()){
         ESP_LOGW(TAG, "TX cancelado: enlace HaLow caído");
+        tx_retries = 0;
         return ESP_ERR_INVALID_STATE;
     }
 
@@ -270,9 +272,16 @@ esp_err_t halow_transport_send(void) {
     status = mmwlan_tx(packaged_data, PACKET_LENGTH);
     esp_pm_lock_release(tx_lock);
     if (status != MMWLAN_SUCCESS) {
-        ESP_LOGE(TAG, "Failed to send data, will retry");
+        if (++tx_retries < MAX_TX_RETRIES) {
+            ESP_LOGE(TAG, "Failed to send data, retry %u/%u", tx_retries, MAX_TX_RETRIES);
+            return ESP_FAIL;
+        }
+        ESP_LOGE(TAG, "Failed to send data after %u retries, event dropped", MAX_TX_RETRIES);
+        tx_retries = 0;
+        xQueueReceive(fpga_event_queue, &event, 0);
         return ESP_FAIL;
     }
+    tx_retries = 0;
     xQueueReceive(fpga_event_queue, &event, 0);
     return ESP_OK;
 }

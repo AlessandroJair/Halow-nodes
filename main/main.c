@@ -9,8 +9,11 @@
 void app_main(void){    
     gpio_sleep_sel_dis(CONFIG_MM_RESET_N);
     gpio_sleep_sel_dis(CONFIG_MM_WAKE);
+    gpio_sleep_sel_dis(CONFIG_MM_BUSY);
     gpio_sleep_sel_dis(PIN_NUM_READY);
     gpio_sleep_sel_dis(PIN_NUM_REQ);
+    gpio_sleep_sel_dis(CONFIG_MM_SPI_IRQ);
+    gpio_sleep_sel_dis(CONFIG_MM_SPI_CS);
     #if MODE_SELECTED == 1
         mode_1_function();
     #elif MODE_SELECTED == 2

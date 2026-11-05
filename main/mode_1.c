@@ -20,12 +20,15 @@ static void fpga_reader_task(void *arg){
                 fpga_spi_read_event();
             }
             fpga_spi_bus_stop();
+        }else {
+            ESP_LOGE(TAG, "Failed to start SPI bus");
+            vTaskDelay(pdMS_TO_TICKS(10));
         }
         gpio_intr_enable(PIN_NUM_REQ);
     }
 }
 
-esp_pm_config_t pm = {
+static const esp_pm_config_t pm = {
     .max_freq_mhz = 80,
     .min_freq_mhz = 40,
     .light_sleep_enable = true,
@@ -37,14 +40,18 @@ void mode_1_function(void){
     ESP_ERROR_CHECK(fpga_spi_init());
 
     req_sem = xSemaphoreCreateBinary();
+    configASSERT(req_sem);
 
-    gpio_isr_handler_add(PIN_NUM_REQ, req_isr, NULL);
-    
-    gpio_wakeup_enable(PIN_NUM_REQ, GPIO_INTR_HIGH_LEVEL);
-    gpio_wakeup_enable(CONFIG_MM_SPI_IRQ, GPIO_INTR_LOW_LEVEL);
+    ESP_ERROR_CHECK(gpio_isr_handler_add(PIN_NUM_REQ, req_isr, NULL));
+
+    ESP_ERROR_CHECK(gpio_wakeup_enable(PIN_NUM_REQ, GPIO_INTR_HIGH_LEVEL));
+    ESP_ERROR_CHECK(gpio_wakeup_enable(CONFIG_MM_SPI_IRQ, GPIO_INTR_LOW_LEVEL));
+    ESP_ERROR_CHECK(esp_sleep_enable_gpio_wakeup());
+
     gpio_intr_enable(PIN_NUM_REQ);
 
-    xTaskCreate(fpga_reader_task, "fpga_reader", 4096, NULL, 5, NULL);
+    BaseType_t task_ok = xTaskCreate(fpga_reader_task, "fpga_reader", 4096, NULL, 5, NULL);
+    configASSERT(task_ok == pdPASS);
     while(halow_transport_scan() != ESP_OK){
         ESP_LOGW(TAG, "Gateway not found, retrying scan");
         vTaskDelay(pdMS_TO_TICKS(1000));
