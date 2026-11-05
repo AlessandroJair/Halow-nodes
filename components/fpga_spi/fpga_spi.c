@@ -92,7 +92,12 @@ esp_err_t fpga_spi_bus_start(void){
 }
 
 esp_err_t fpga_spi_bus_stop(void){
-    esp_err_t err = spi_slave_free(FPGA_SPI_HOST);
+    esp_err_t err = ESP_OK;
+    while(err != ESP_OK && err != ESP_ERR_TIMEOUT){ 
+        err = fpga_spi_read_event();
+    }
+
+    err = spi_slave_free(FPGA_SPI_HOST);
     if (err != ESP_OK) {
         return err;
     }
@@ -104,7 +109,9 @@ esp_err_t fpga_spi_read_raw(uint8_t *out){
     spi_slave_transaction_t *done;
     esp_err_t err = spi_slave_get_trans_result(FPGA_SPI_HOST, &done, pdMS_TO_TICKS(20));
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "Failed to get SPI transaction");
+        if (err != ESP_ERR_TIMEOUT) {
+            ESP_LOGE(TAG, "Failed to get SPI transaction: %s", esp_err_to_name(err));
+        }
         return err;
     }
 

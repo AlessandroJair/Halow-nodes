@@ -32,23 +32,18 @@ esp_pm_config_t pm = {
 };
 
 void mode_1_function(void){
-    esp_err_t err;
     ESP_ERROR_CHECK(esp_pm_configure(&pm));
     ESP_ERROR_CHECK(halow_transport_init());
     ESP_ERROR_CHECK(fpga_spi_init());
 
     req_sem = xSemaphoreCreateBinary();
-    err = gpio_install_isr_service(0);
-    if(err != ESP_OK){
-        ESP_LOGE(TAG, "Failed to install GPIO ISR service");
-        ESP_ERROR_CHECK(err);
-    }
-    gpio_isr_handler_add(PIN_NUM_REQ, req_isr, NULL);
 
-    gpio_wakeup_enable(PIN_NUM_REQ, GPIO_INTR_HIGH_LEVEL);
-    esp_sleep_enable_gpio_wakeup();
-    gpio_intr_enable(PIN_NUM_REQ);
+    gpio_isr_handler_add(PIN_NUM_REQ, req_isr, NULL);
     
+    gpio_wakeup_enable(PIN_NUM_REQ, GPIO_INTR_HIGH_LEVEL);
+    gpio_wakeup_enable(CONFIG_MM_SPI_IRQ, GPIO_INTR_LOW_LEVEL);
+    gpio_intr_enable(PIN_NUM_REQ);
+
     xTaskCreate(fpga_reader_task, "fpga_reader", 4096, NULL, 5, NULL);
     while(halow_transport_scan() != ESP_OK){
         ESP_LOGW(TAG, "Gateway not found, retrying scan");

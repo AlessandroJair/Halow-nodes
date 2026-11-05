@@ -6,11 +6,15 @@
 //MODE 1 = Full implementation
 //MODE 2 = Test: SPI connection, Gateaway transmission
 //MODE 3 = Benchmark implementation
-void app_main(void){
-#if MODE_SELECTED == 1
-    mode_1_function();
-#elif MODE_SELECTED == 2
-    mode_2_function();
+void app_main(void){    
+    gpio_sleep_sel_dis(CONFIG_MM_RESET_N);
+    gpio_sleep_sel_dis(CONFIG_MM_WAKE);
+    gpio_sleep_sel_dis(PIN_NUM_READY);
+    gpio_sleep_sel_dis(PIN_NUM_REQ);
+    #if MODE_SELECTED == 1
+        mode_1_function();
+    #elif MODE_SELECTED == 2
+        mode_2_function();
 
 #endif
 }

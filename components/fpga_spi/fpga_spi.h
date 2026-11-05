@@ -14,8 +14,8 @@
 #define PIN_NUM_CLK  12
 #define PIN_NUM_CS   10
 
-#define PIN_NUM_READY 14
-#define PIN_NUM_REQ 15
+#define PIN_NUM_READY   14
+#define PIN_NUM_REQ     15
 
 #define FPGA_SPI_TRANS_SIZE 20 //Real: 19 bytes, but DMA requires a length of multiples of 4 bytes
 #define FPGA_SPI_EVENT_SIZE 19
