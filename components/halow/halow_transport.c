@@ -6,6 +6,8 @@ struct mmosal_semb *link_up_semaphore;
 struct mmosal_semb *scan_done_semaphore;
 struct mmosal_semb *gateway_connected_semaphore;
 
+static esp_pm_lock_handle_t tx_lock;
+
 struct mac_address MAC_ADDRESS = {
     .OWN_MAC_ADDRESS = {0},
     .DESTINATION_MAC_ADDRESS = {0}
@@ -65,6 +67,11 @@ esp_err_t halow_transport_init(void) {
     if (cmd_queue_event == NULL) {
         ESP_LOGE(TAG, "Failed to create command queue");
         return ESP_ERR_NO_MEM;
+    }
+
+    if (esp_pm_lock_create(ESP_PM_NO_LIGHT_SLEEP, 0, "halow_tx", &tx_lock) != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to create PM lock");
+        return ESP_FAIL;
     }
 
     channel_list = mmwlan_lookup_regulatory_domain(get_regulatory_db(), COUNTRY_CODE);
@@ -257,7 +264,9 @@ esp_err_t halow_transport_send(void) {
         return ESP_FAIL;
     }
 
+    esp_pm_lock_acquire(tx_lock);
     status = mmwlan_tx(packaged_data, PACKET_LENGTH);
+    esp_pm_lock_release(tx_lock);
     if (status != MMWLAN_SUCCESS) {
         ESP_LOGE(TAG, "Failed to send data, will retry");
         return ESP_FAIL;
@@ -267,9 +276,13 @@ esp_err_t halow_transport_send(void) {
 }
 
 esp_err_t halow_transport_send_payload(const uint8_t *data, size_t len){
+    enum mmwlan_status status;
     uint8_t frame[PACKET_LENGTH] = {0};
     if (package_data(data, len, frame, PACKET_LENGTH) != ESP_OK) return ESP_FAIL;
-    return mmwlan_tx(frame, PACKET_LENGTH) == MMWLAN_SUCCESS ? ESP_OK : ESP_FAIL;
+    esp_pm_lock_acquire(tx_lock);
+    status = mmwlan_tx(frame, PACKET_LENGTH);
+    esp_pm_lock_release(tx_lock);
+    return status == MMWLAN_SUCCESS ? ESP_OK : ESP_FAIL;
 }
 
 void wait_for_reconnection(void){

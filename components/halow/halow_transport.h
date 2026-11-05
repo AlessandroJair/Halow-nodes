@@ -10,6 +10,7 @@
 #include <string.h>
 #include "mmwlan_regdb.def"
 #include "fpga_spi.h"
+#include "esp_pm.h"
 
 
 
