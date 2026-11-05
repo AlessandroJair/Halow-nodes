@@ -71,7 +71,6 @@ esp_err_t fpga_spi_init(void) {
             .length = FPGA_SPI_TRANS_SIZE * 8, 
             .rx_buffer = rx_buffer 
         };
-        spi_slave_queue_trans(FPGA_SPI_HOST, &t[i], portMAX_DELAY);
     }
 
     ESP_LOGI(TAG, "FPGA SPI initialized successfully");
@@ -150,7 +149,10 @@ esp_err_t fpga_spi_read_event(void){
         return ESP_ERR_NOT_FOUND;
     }
 
-    xQueueSend(fpga_event_queue, &event, portMAX_DELAY);
+    if(xQueueSend(fpga_event_queue, &event, 0) != pdPASS) {
+        return ESP_ERR_NO_MEM;
+    }
+    
     last_event_id = current_event_id;
     events_enqueued++;
 
