@@ -1,4 +1,4 @@
-menu "TAMBO Configuration"
+menu "HaLow Node Configuration"
 
     config COUNTRY_CODE
         string "Wi-Fi HaLow country code"

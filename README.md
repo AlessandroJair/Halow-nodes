@@ -1,6 +1,8 @@
 # Halow-nodes
 
-Firmware para los nodos de TAMBITO (proyecto TAMBO). Cada nodo es un ESP32-S3 que recibe eventos de una FPGA por SPI y los envía a un gateway por Wi-Fi HaLow (802.11ah), usando light sleep para reducir el consumo.
+Firmware para nodos sensores inalámbricos. Cada nodo es un ESP32-S3 que recibe eventos de una FPGA por SPI y los envía a un gateway por Wi-Fi HaLow (802.11ah), usando light sleep para reducir el consumo.
+
+> **Estado:** en desarrollo. Este repositorio muestra un avance, no una versión terminada.
 
 ```
 FPGA ──SPI──> ESP32-S3 ──SPI──> módulo HaLow MM6108 ~~802.11ah~~> Gateway
@@ -47,19 +49,19 @@ Estos pines se definen en `components/fpga_spi/fpga_spi.h`.
 El proyecto busca el SDK en `../../Libraries/mm-iot-esp32`, así que las carpetas deben quedar así:
 
 ```
-TAMBO/
+workspace/
 ├── Libraries/
 │   └── mm-iot-esp32/
-└── TAMBITO/
+└── projects/
     └── Halow-nodes/
 ```
 
-Desde la carpeta `TAMBO`, en una terminal de ESP-IDF:
+Desde la carpeta `workspace`, en una terminal de ESP-IDF:
 
 ```bash
 git clone https://github.com/Seeed-Studio/mm-iot-esp32.git Libraries/mm-iot-esp32
-git clone https://github.com/AlessandroJair/Halow-nodes.git TAMBITO/Halow-nodes
-cd TAMBITO/Halow-nodes
+git clone https://github.com/AlessandroJair/Halow-nodes.git projects/Halow-nodes
+cd projects/Halow-nodes
 idf.py set-target esp32s3
 idf.py menuconfig
 ```
