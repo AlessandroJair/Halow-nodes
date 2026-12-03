@@ -33,6 +33,7 @@ static void log_mismatch(const uint8_t *expected, const uint8_t *received, size_
 
 void spi_test_function(void){
     ESP_ERROR_CHECK(fpga_spi_init());
+    ESP_ERROR_CHECK(fpga_spi_bus_start());
 
     uint8_t rx[FPGA_SPI_EVENT_SIZE];
     uint32_t reads = 0;
